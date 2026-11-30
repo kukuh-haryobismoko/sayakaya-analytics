@@ -178,17 +178,17 @@ assert.strictEqual(who.dotted, 'M. Zhafran (Sales PIM 5)');
 assert.strictEqual(who.flying, 'Kiki Wulansari (Flying Team 1)', 'one flying person for the 3 mall codes');
 assert.strictEqual(who.noName, 'Flying Team 2');
 assert.strictEqual(who.offName, 'Gabriel Rizal Pratama (Sales PIM 3) - off');
-assert.strictEqual(who.off, 'SPIM1,SPIM3,SGC3,SCP2,SCP5', 'resigned / moved codes stay in the roster flagged off');
+assert.strictEqual(who.off, 'SPIM1,SPIM3,SGC3,SCP2,SCP5,SCP7', 'resigned / moved codes stay in the roster flagged off');
 assert.strictEqual(who.emptyLead, 'Widya Sartika (Team Lead CP)', 'TLCP and SCP5 are both Widya: same name on two positions');
 assert.strictEqual(who.tpl, 'TLCP:Team Lead CP:team_lead SCP1:Sales CP 1:sales SCP2:Sales CP 2:sales SCP3:Sales CP 3:sales FT1CP:Flying Team 1:flying', 'codes and positions come from the template');
 assert.deepStrictEqual([who.target, who.more], [441, 630], 'booth SID target is fixed by salesSlots (CP 7 = 441, SGC7 replacement does not raise GC); without salesSlots it counts sales codes (10 = 630)');
 assert.strictEqual(who.none, '');
 assert.strictEqual(who.unknown, 'Nobody');
-assert.deepStrictEqual([who.filled, who.total], [27, 31], '27 of 31 codes have a name so far (FT2 x3 and SPIM8 are empty)');
+assert.deepStrictEqual([who.filled, who.total], [28, 32], '28 of 32 codes have a name so far (FT2 x3 and SPIM8 are empty)');
 assert.deepStrictEqual(who.badName, []);
 assert.deepStrictEqual(who.nameByCode, {
   TLPIM: 'Herlangga', SPIM1: 'Viki Setiadi', SPIM2: 'Ilham Ramadhan', SPIM3: 'Gabriel Rizal Pratama', SPIM4: 'Novi Yulianti', SPIM5: 'M. Zhafran', SPIM6: 'Zulham Donni', SPIM7: 'Nova Elia',
-  SCP1: 'Nur Haliza', SCP2: 'Khairy Harianto', SCP3: 'M. Ilham Saputra', SCP4: 'Milza Anindya Putri', SCP5: 'Widya Sartika', SCP6: 'Marlinda', SCP7: 'Michael', TLCP: 'Widya Sartika',
+  SCP1: 'Nur Haliza', SCP2: 'Khairy Harianto', SCP3: 'M. Ilham Saputra', SCP4: 'Milza Anindya Putri', SCP5: 'Widya Sartika', SCP6: 'Marlinda', SCP7: 'Michael', SCP8: 'Sigit', TLCP: 'Widya Sartika',
   TLGC: 'Sandy', SGC1: 'Eka Muhammad Rizki', SGC2: 'Jihan', SGC3: 'Arfan Herdian', SGC4: 'Agus Rinaldi Rusli', SGC5: 'Edi Sudrajat', SGC6: 'Mira Yuliyana', SGC7: 'Dara',
   FT1PIM: 'Kiki Wulansari', FT1GC: 'Kiki Wulansari', FT1CP: 'Kiki Wulansari',
 });
