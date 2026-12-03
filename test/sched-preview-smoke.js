@@ -58,16 +58,24 @@ const preview = (type) => { $('#ssSchedRecipientType').value = type; return vm.r
     ['budi@example.com', 'ani@example.com'], 'fund performance: emails only');
   // Default email wording follows the documents; schedules keep {{month}} for the server to fill.
   const mail = (o) => JSON.parse(vm.runInContext(`JSON.stringify(defaultStatementEmail(${JSON.stringify(o)}))`, sandbox));
-  const both = mail({ sendPortfolio: true, sendStatement: true, statementMonth: '2026-09' });
-  assert.strictEqual(both.subject, 'Your Sayakaya Statement, September 2026');
-  assert.match(both.body, /portfolio statement \(current holdings\) and your transaction e-statement for September 2026/);
+  const both = mail({ sendPortfolio: true, sendStatement: true, statementMonth: '2026-09', portfolioDate: '2026-09-30' });
+  assert.strictEqual(both.subject, 'Laporan Portofolio dan E-Statement Sayakaya, September 2026');
+  assert.match(both.body, /per 30 September 2026/);
+  assert.match(both.body, /periode September 2026/);
+  assert.match(both.body, /\*\*DDMMYYYY\*\*/);
   const only = mail({ sendPortfolio: false, sendStatement: true, statementMonth: '2026-09' });
-  assert.strictEqual(only.subject, 'Your Sayakaya E-Statement, September 2026');
-  assert.ok(!/portfolio statement/.test(only.body));
-  const pf = mail({ sendPortfolio: true, sendStatement: false });
-  assert.strictEqual(pf.subject, 'Your Sayakaya Portfolio Statement');
-  assert.ok(!/e-statement/.test(pf.body));
-  assert.strictEqual(mail({ sendStatement: true, monthText: '{{month}}' }).subject, 'Your Sayakaya E-Statement, {{month}}');
+  assert.strictEqual(only.subject, 'E-Statement Sayakaya, September 2026');
+  assert.ok(!/NAB/.test(only.body) && /transaksi/.test(only.body));
+  const pf = mail({ sendPortfolio: true, sendStatement: false, portfolioDate: '2026-11-30', name: 'Budi' });
+  assert.strictEqual(pf.subject, 'Laporan Portofolio Sayakaya per 30 November 2026');
+  assert.ok(!/periode/.test(pf.body) && pf.body.startsWith('Yth. Bapak/Ibu Budi,'));
+  assert.strictEqual(mail({ sendStatement: true, sendPortfolio: true, monthText: '{{month}}', dateText: '{{date}}' }).subject, 'Laporan Portofolio dan E-Statement Sayakaya, {{month}}');
+  assert.match(mail({ sendPortfolio: true, dateText: '{{date}}' }).body, /^Yth\. Bapak\/Ibu \{\{name\}\},/);
+  // Email renderer: bullets, quote, code, bold, italics; plain text drops the markup.
+  const Mail = require('../server/mail');
+  const html = Mail.htmlEmail(both.body.replace('{{name}}', 'X'));
+  assert.ok(html.includes('<ul') && html.includes('<blockquote') && html.includes('<b>DDMMYYYY</b>') && html.includes('<code') && html.includes('<i>Berizin') && html.includes('mailto:cs@sayakaya.id'));
+  assert.ok(!/\*\*|`|^> /m.test(Mail.stripMarkup(both.body)), 'plain text has no markup');
   assert.match(vm.runInContext('prevMonthWib()', sandbox), /^\d{4}-\d{2}$/);
   console.log('sched-preview smoke test passed');
   process.exit(0);

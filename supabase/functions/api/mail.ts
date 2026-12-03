@@ -29,13 +29,12 @@ async function getTransport() {
 // the "Send statement" tab's compose modal always sends edited text
 // (public/app.js: defaultStatementEmail), so this mainly covers scripts.
 function defaultSubject(): string {
-  return `Your Sayakaya Statement, ${new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })}`;
+  return `Laporan Sayakaya, ${new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}`;
 }
-// Shared with public/app.js's defaultStatementEmail (the text an admin
-// actually edits/sends) — kept in sync by hand since one runs in the browser.
-const PDF_PASSWORD_NOTE = 'To open the attached PDF file(s), use your date of birth as registered with us in DDMMYYYY format (e.g. 17081990 for 17 August 1990).';
+// Indonesian twin of public/app.js's defaultStatementEmail, kept in sync by hand.
+const PDF_PASSWORD_NOTE = 'Untuk membuka file terlampir, silakan masukkan tanggal lahir Anda dengan format DDMMYYYY (contoh: jika lahir tanggal 15 Januari 1990, masukkan 15011990).';
 function defaultBody({ name }: { name?: string }): string {
-  return `Dear ${name || 'Investor'},\n\nPlease find your requested statement(s) attached, issued by PT Sayakaya Lahir Batin.\n\n${PDF_PASSWORD_NOTE}\n\nIf any details appear incorrect, please contact our support team.\n\nBest regards,\nPT Sayakaya Lahir Batin`;
+  return `Yth. Bapak/Ibu ${name || 'Investor'},\n\nBersama email ini kami sampaikan laporan Anda dari PT Sayakaya Lahir Batin.\n\n${PDF_PASSWORD_NOTE}\n\nHormat kami,\nSayaKaya`;
 }
 
 const escapeHtml = (s: string): string =>
@@ -52,8 +51,34 @@ const FOOTER_HTML = `
   <p style="margin:0">Questions about this document? Contact us at <a href="mailto:hi@sayakaya.id" style="color:#1e2a4a">hi@sayakaya.id</a>.</p>
 `;
 
+// Body text -> HTML. Markup: **bold**, `code`, "- " bullets, "> " quote, a
+// whole line in _italics_, emails become mailto links. Blank line = paragraph.
+const stripMarkup = (s: string): string => s.replace(/\*\*|`/g, '').replace(/^> /gm, '').replace(/^_(.+)_$/gm, '$1');
+function bodyToHtml(body: string): string {
+  const inline = (s: string) => escapeHtml(s).replace(/^_(.+)_$/, '<i>$1</i>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+    .replace(/`(.+?)`/g, '<code style="background:#f1efe8;color:#c2410c;padding:1px 5px;border-radius:4px">$1</code>')
+    .replace(/([\w.+-]+@[\w-]+\.[\w.-]+)/g, '<a href="mailto:$1" style="color:#1e2a4a">$1</a>');
+  const out: string[] = []; let buf: string[] = []; let kind = '';
+  const flush = () => {
+    if (!buf.length) return;
+    const li = buf.map(inline);
+    out.push(kind === 'ul' ? `<ul style="margin:0 0 12px;padding-left:22px">${li.map((x) => `<li>${x}</li>`).join('')}</ul>`
+      : kind === 'q' ? `<blockquote style="margin:0 0 12px;padding:2px 0 2px 12px;border-left:3px solid #c9ccd6">${li.join('<br>')}</blockquote>`
+      : `<p style="margin:0 0 12px">${li.join('<br>')}</p>`);
+    buf = [];
+  };
+  for (const line of body.split('\n')) {
+    const k = line.startsWith('- ') ? 'ul' : line.startsWith('> ') ? 'q' : line.trim() ? 'p' : '';
+    if (k !== kind) flush();
+    kind = k;
+    if (k) buf.push(k === 'p' ? line : line.slice(2));
+  }
+  flush();
+  return out.join('');
+}
+
 function htmlEmail(body: string): string {
-  const bodyHtml = escapeHtml(body).replace(/\n/g, '<br>');
+  const bodyHtml = bodyToHtml(body);
   return `
 <div style="font-family:Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;color:#1a1d2e">
   <div style="padding:24px 0 16px"><img src="cid:${LOGO_CID}" alt="Sayakaya" width="180" style="display:block"></div>
@@ -91,12 +116,14 @@ async function send(message: Message, log: EmailLog.EmailLogMeta): Promise<void>
 export async function sendStatementEmail({ to, subject, body, name, attachments, from, log }: {
   to: string; subject?: string; body?: string; name?: string; attachments: Attachment[]; from?: string; log?: EmailLog.EmailLogMeta;
 }): Promise<void> {
-  const text = body || defaultBody({ name });
+  const who = name || 'Investor';
+  const fill = (x: string) => x.replaceAll('{{name}}', who);
+  const text = fill(body || defaultBody({ name }));
   await send({
     from: from || Deno.env.get('SMTP_FROM'),
     to,
-    subject: subject || defaultSubject(),
-    text,
+    subject: fill(subject || defaultSubject()),
+    text: stripMarkup(text),
     html: htmlEmail(text),
     attachments: [
       ...attachments,

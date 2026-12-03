@@ -516,10 +516,13 @@ async function drainChunk() {
       const sentDesc = [job.send_portfolio && 'portfolio', job.send_statement && 'tx-statement'].filter(Boolean).join('+');
       // Month label for {{month}} placeholder in subject/body (e.g. "September 2026")
       const [y, m] = statementMonth.split('-').map(Number);
-      const monthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const monthLabel = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
       // Blank subject: name the statement's month, not the month of the send (defaultSubject).
-      const subject = (job.subject || `Your Sayakaya Statement, ${monthLabel}`).replaceAll('{{month}}', monthLabel);
-      const body = job.body && job.body.replaceAll('{{month}}', monthLabel);
+      // {{date}}: the portfolio's date (end of last month, or the day of the send for live holdings).
+      const dateLabel = new Date((portfolioDate || new Date(claimDate.getTime() + 7 * 3600e3).toISOString().slice(0, 10)) + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+      const fill = (x) => x?.replaceAll('{{month}}', monthLabel).replaceAll('{{date}}', dateLabel);
+      const subject = fill(job.subject || `Laporan Sayakaya, ${monthLabel}`);
+      const body = fill(job.body);
       send = async (row) => {
         const userId = row.recipient_user_id;
         const contact = contactOf.get(userId);

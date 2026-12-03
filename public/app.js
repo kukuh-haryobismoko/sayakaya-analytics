@@ -6955,17 +6955,31 @@ async function loadSsPreview() {
   }
 }
 
-// Editable default for the compose modal — the server falls back to similar
-// text if subject/body come through blank (see server/mail.js).
-function defaultStatementEmail({ name, sendPortfolio, portfolioDate, sendStatement, statementMonth, monthText }) {
-  const parts = [];
-  if (sendPortfolio) parts.push(`your portfolio statement${portfolioDate ? ` as of ${portfolioDate}` : ' (current holdings)'}`);
-  // monthText: schedules pass '{{month}}', which the server fills in per send.
-  const period = sendStatement ? (monthText || new Date(statementMonth + '-01T00:00:00').toLocaleString('en-US', { month: 'long', year: 'numeric' })) : null;
-  if (sendStatement) parts.push(`your transaction e-statement for ${period}`);
+// Editable default for the compose modal (Indonesian). The server falls back
+// to similar text if subject/body come through blank (see server/mail.js).
+// Markup the email renderer understands: **bold**, `code`, "- " bullets,
+// "> " quote, a whole line in _italics_. Schedules pass '{{month}}'/'{{date}}'
+// (filled per send); '{{name}}' is filled per recipient by the server.
+const idDate = (iso) => new Date(iso + 'T00:00:00Z').toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const idMonth = (ym) => new Date(ym + '-01T00:00:00Z').toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+function defaultStatementEmail({ name, sendPortfolio, portfolioDate, sendStatement, statementMonth, monthText, dateText }) {
+  const month = sendStatement ? (monthText || idMonth(statementMonth)) : null;
+  const date = sendPortfolio ? (dateText || idDate(portfolioDate || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10))) : null;
+  const what = sendPortfolio && sendStatement ? 'laporan portofolio dan e-statement transaksi' : sendPortfolio ? 'laporan portofolio' : 'e-statement transaksi';
+  const items = [
+    sendPortfolio && `- Posisi dan nilai portofolio Anda per ${date}\n- Rincian setiap produk reksa dana yang Anda miliki`,
+    sendStatement && `- Rincian transaksi reksa dana Anda selama periode ${month}`,
+  ].filter(Boolean).join('\n');
   return {
-    subject: sendStatement ? `Your Sayakaya ${sendPortfolio ? 'Statement' : 'E-Statement'}, ${period}` : `Your Sayakaya Portfolio Statement${portfolioDate ? `, as of ${portfolioDate}` : ''}`,
-    body: `Dear ${name || 'Investor'},\n\nPlease find attached ${parts.join(' and ')}, issued by PT Sayakaya Lahir Batin.\n\nTo open the attached PDF file(s), use your date of birth as registered with us in DDMMYYYY format (e.g. 17081990 for 17 August 1990).\n\nIf any details appear incorrect, please contact our support team.\n\nBest regards,\nPT Sayakaya Lahir Batin`,
+    subject: sendStatement ? `${sendPortfolio ? 'Laporan Portofolio dan E-Statement' : 'E-Statement'} Sayakaya, ${month}` : `Laporan Portofolio Sayakaya per ${date}`,
+    body: [
+      `Yth. Bapak/Ibu ${name || '{{name}}'},`,
+      `Bersama email ini kami sampaikan ${what} Anda${sendStatement ? ` untuk periode ${month}` : ` per ${date}`}.\nLaporan terlampir mencakup:\n${items}`,
+      sendPortfolio && `Nilai yang tercantum mengacu pada NAB per unit tanggal ${date} sesuai data yang tercatat di S-INVEST. Nilai investasi dapat berubah mengikuti pergerakan pasar.`,
+      '> **Catatan Keamanan Lampiran:**\n> File terlampir dilindungi oleh kata sandi. Untuk membuka file, silakan masukkan **tanggal lahir Anda** dengan format **DDMMYYYY** (contoh: jika lahir tanggal 15 Januari 1990, masukkan `15011990`).',
+      'Apabila terdapat pertanyaan mengenai laporan ini, silakan hubungi kami melalui cs@sayakaya.id atau **Telp 08118890599** pada hari kerja (08.00 - 17.00 WIB).',
+      'Hormat kami,\n**SayaKaya**\nPT Sayakaya Lahir Batin — bagian dari Sucor Group\n_Berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK) sebagai Agen Penjual Efek Reksa Dana (APERD)._',
+    ].filter(Boolean).join('\n\n'),
   };
 }
 
@@ -7556,7 +7570,7 @@ function schedApplyDefaultText(kind, force) {
   const sendPortfolio = schedEl(prefix, 'SendPortfolio').checked;
   const sendStatement = schedEl(prefix, 'SendStatement').checked;
   if (!sendPortfolio && !sendStatement) return;
-  const text = defaultStatementEmail({ sendPortfolio, sendStatement, monthText: '{{month}}' });
+  const text = defaultStatementEmail({ sendPortfolio, sendStatement, monthText: '{{month}}', dateText: '{{date}}' });
   [['Subject', text.subject], ['Body', text.body]].forEach(([name, value]) => {
     const el = schedEl(prefix, name);
     if (force || el.value === el.dataset.auto) { el.value = value; el.dataset.auto = value; }
@@ -10292,6 +10306,21 @@ function wire() {
   $('#ssEmailCancelBtn').addEventListener('click', () => $('#ssEmailModal').close());
   $('#ssEmailSendBtn').addEventListener('click', () => {
     if (!ssSelected) return;
+    const sendPortfolio = $('#ssSendPortfolio').checked;
+    const sendStatement = $('#ssSendStatement').checked;
+    const portfolioDate = $('#ssPortfolioDate').value;
+    const statementMonth = $('#ssStatementMonth').value;
+    setSendConfirm($('#ssConfirmSummary'), 1, [
+      `To: ${ssSelected.name}`, `SID: ${ssSelected.sid}`, `Email: ${ssSelected.email || 'on file'}`, 'When: right away',
+      sendingLine('statement', { sendPortfolio, portfolioDate, sendStatement, statementMonth }),
+      `Subject: ${$('#ssEmailSubject').value}`, 'Sent emails cannot be recalled.',
+    ]);
+    $('#ssConfirmModal').showModal();
+  });
+  $('#ssConfirmCancelBtn').addEventListener('click', () => $('#ssConfirmModal').close());
+  $('#ssConfirmSendBtn').addEventListener('click', () => {
+    if (!ssSelected) return;
+    $('#ssConfirmModal').close();
     $('#ssEmailModal').close();
     sendStatementEmail({
       userId: ssSelected.userId, sid: ssSelected.sid,
