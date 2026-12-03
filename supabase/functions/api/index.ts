@@ -429,7 +429,7 @@ on('POST', '/api/admin/custom-email', requireSuperuser(async (req, _params, _url
   if (!String(subject || '').trim() || !String(body || '').trim()) return json({ error: 'Subject and body are required.' }, 400);
   const username = user!.username || user!.email;
   const results = await Promise.allSettled(list.map((r) => Mail.sendStatementEmail({
-    to: r, subject, body, attachments: [], from,
+    to: r, subject, body, attachments: [], from, plain: true,
     log: { category: 'other', source: 'manual', sentBy: username, userId: user!.id, description: 'Custom email' },
   })));
   const failed = list.filter((_, i) => results[i].status === 'rejected');

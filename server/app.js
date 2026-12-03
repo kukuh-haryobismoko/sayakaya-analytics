@@ -339,7 +339,7 @@ function createApp({ serveStatic = true } = {}) {
     if (!String(subject || '').trim() || !String(body || '').trim()) return res.status(400).json({ error: 'Subject and body are required.' });
     const username = req.user.username || req.user.email;
     const results = await Promise.allSettled(list.map((r) => Mail.sendStatementEmail({
-      to: r, subject, body, attachments: [], from,
+      to: r, subject, body, attachments: [], from, plain: true,
       log: { category: 'other', source: 'manual', sentBy: username, userId: req.user.id, description: 'Custom email' },
     })));
     const failed = list.filter((_, i) => results[i].status === 'rejected');

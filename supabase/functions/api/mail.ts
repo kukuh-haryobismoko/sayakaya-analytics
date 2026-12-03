@@ -113,8 +113,8 @@ async function send(message: Message, log: EmailLog.EmailLogMeta): Promise<void>
 // from: overrides the default sender (index.ts picks a different verified
 // SES identity for Send statement vs. Send fund performance).
 // log: what the Email recap shows for this send (see send() above).
-export async function sendStatementEmail({ to, subject, body, name, attachments, from, log }: {
-  to: string; subject?: string; body?: string; name?: string; attachments: Attachment[]; from?: string; log?: EmailLog.EmailLogMeta;
+export async function sendStatementEmail({ to, subject, body, name, attachments, from, log, plain }: {
+  to: string; subject?: string; body?: string; name?: string; attachments: Attachment[]; from?: string; log?: EmailLog.EmailLogMeta; plain?: boolean;
 }): Promise<void> {
   const who = name || 'Investor';
   const fill = (x: string) => x.replaceAll('{{name}}', who);
@@ -124,8 +124,9 @@ export async function sendStatementEmail({ to, subject, body, name, attachments,
     to,
     subject: fill(subject || defaultSubject()),
     text: stripMarkup(text),
-    html: htmlEmail(text),
-    attachments: [
+    // plain: custom email, no logo/footer
+    html: plain ? `<div style="font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.6;color:#1a1d2e">${bodyToHtml(text)}</div>` : htmlEmail(text),
+    attachments: plain ? attachments : [
       ...attachments,
       { filename: 'sayakaya-horizontal.png', content: LOGO_BUFFER, cid: LOGO_CID, contentDisposition: 'inline' },
     ],
