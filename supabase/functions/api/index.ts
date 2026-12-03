@@ -418,6 +418,25 @@ on('GET', '/api/admin/audit-log', requireSuperuser(async (_req, _params, url) =>
   return json(rows);
 }));
 
+// Custom email (superuser): mirrors server/app.js's /api/admin/custom-email.
+on('POST', '/api/admin/custom-email', requireSuperuser(async (req, _params, _url, user) => {
+  const { from, to, subject, body } = await bodyOf(req) as { from?: string; to?: unknown; subject?: string; body?: string };
+  const addr = (x: string) => (/<([^<>]+)>\s*$/.exec(x) || [, x])[1]!.trim();
+  const ok = (x: string) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x);
+  const list = [...new Set((Array.isArray(to) ? to : []).map((x) => String(x).trim()).filter(Boolean))];
+  if (!ok(addr(String(from || ''))) || !addr(String(from)).toLowerCase().endsWith('@sayakaya.id')) return json({ error: 'Sender must be an @sayakaya.id address, e.g. "Sayakaya <hi@sayakaya.id>".' }, 400);
+  if (!list.length || list.length > 50 || !list.every(ok)) return json({ error: 'Give 1-50 valid recipient emails.' }, 400);
+  if (!String(subject || '').trim() || !String(body || '').trim()) return json({ error: 'Subject and body are required.' }, 400);
+  const username = user!.username || user!.email;
+  const results = await Promise.allSettled(list.map((r) => Mail.sendStatementEmail({
+    to: r, subject, body, attachments: [], from,
+    log: { category: 'other', source: 'manual', sentBy: username, userId: user!.id, description: 'Custom email' },
+  })));
+  const failed = list.filter((_, i) => results[i].status === 'rejected');
+  await A.logEvent(user!.id, username, 'email_custom', `custom email from ${from} to ${list.length - failed.length} recipient(s)${failed.length ? `, ${failed.length} failed` : ''}`);
+  return json({ sent: list.length - failed.length, failed });
+}));
+
 // Presentation decks (internal meetings)
 // Mirrors server/app.js's PRESENTATIONS map/route: two independently
 // grantable tabs ('presentation' for AI Taskforce decks, 'monthly-review' for

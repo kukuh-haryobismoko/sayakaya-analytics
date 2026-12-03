@@ -327,6 +327,26 @@ function createApp({ serveStatic = true } = {}) {
     res.json(rows);
   }));
 
+  // Custom email (superuser): free sender/subject/body, one email per recipient.
+  // SES still rejects a sender that isn't a verified identity.
+  app.post('/api/admin/custom-email', requireSuperuser, handler(async (req, res) => {
+    const { from, to, subject, body } = req.body || {};
+    const addr = (x) => (/<([^<>]+)>\s*$/.exec(String(x)) || [, String(x)])[1].trim();
+    const ok = (x) => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(x);
+    const list = [...new Set((Array.isArray(to) ? to : []).map((x) => String(x).trim()).filter(Boolean))];
+    if (!ok(addr(from || '')) || !addr(from).toLowerCase().endsWith('@sayakaya.id')) return res.status(400).json({ error: 'Sender must be an @sayakaya.id address, e.g. "Sayakaya <hi@sayakaya.id>".' });
+    if (!list.length || list.length > 50 || !list.every(ok)) return res.status(400).json({ error: 'Give 1-50 valid recipient emails.' });
+    if (!String(subject || '').trim() || !String(body || '').trim()) return res.status(400).json({ error: 'Subject and body are required.' });
+    const username = req.user.username || req.user.email;
+    const results = await Promise.allSettled(list.map((r) => Mail.sendStatementEmail({
+      to: r, subject, body, attachments: [], from,
+      log: { category: 'other', source: 'manual', sentBy: username, userId: req.user.id, description: 'Custom email' },
+    })));
+    const failed = list.filter((_, i) => results[i].status === 'rejected');
+    await Auth.logEvent(req.user.id, username, 'email_custom', `custom email from ${from} to ${list.length - failed.length} recipient(s)${failed.length ? `, ${failed.length} failed` : ''}`);
+    res.json({ sent: list.length - failed.length, failed });
+  }));
+
   // Presentation decks (internal meetings)
   // Two independently grantable tabs — 'presentation' (AI Taskforce decks) and
   // 'monthly-review' — so an admin can hand out a login scoped to just one

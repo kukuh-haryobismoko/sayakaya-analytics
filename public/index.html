@@ -268,6 +268,7 @@
           <div class="nav-label"><span data-i18n="nav_group_admin">Admin</span><span class="nav-group-caret"></span></div>
           <button class="nav-link" data-tab="admin"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-shield"></use></svg></span>Manage users</button>
           <button class="nav-link" data-tab="activity-log"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-scroll"></use></svg></span>Activity log</button>
+          <button class="nav-link" data-tab="custom-email"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-mail"></use></svg></span>Custom email</button>
         </div>
       </nav>
 
@@ -4340,6 +4341,30 @@ ORDER BY n DESC"></textarea>
           <button class="btn-ghost" id="adminCancelEditBtn" data-i18n="common_cancel">Cancel</button>
         </div>
         <div id="adminFormErr" class="gate-err"></div>
+      </dialog>
+    </section>
+
+    <!-- CUSTOM EMAIL (superuser only) -->
+    <section id="custom-email" class="view">
+      <div class="panel">
+        <div class="panel-head wrap"><h2>Custom email</h2></div>
+        <div class="callout"><span>Free-form email, one message per recipient, no attachments. The sender must be an @sayakaya.id address. Use {{name}} for a greeting placeholder.</span></div>
+        <div class="filters" style="margin-top:12px; flex-direction:column; align-items:stretch">
+          <input type="text" id="ceFrom" placeholder='Sender, e.g. Sayakaya &lt;hi@sayakaya.id&gt;' style="width:100%" />
+          <textarea id="ceTo" rows="3" placeholder="Recipients: emails separated by comma, space or new line (max 50)" style="width:100%; margin-top:10px; font:inherit"></textarea>
+          <input type="text" id="ceSubject" placeholder="Subject" style="width:100%; margin-top:10px" />
+          <textarea id="ceBody" rows="12" placeholder="Body" style="width:100%; margin-top:10px; font:inherit"></textarea>
+        </div>
+        <div class="exp" style="margin-top:14px"><button class="btn-primary" id="ceSendBtn">Send</button></div>
+        <div id="ceStatus" class="gate-err"></div>
+      </div>
+      <dialog id="ceConfirmModal" class="admin-modal">
+        <div class="panel-head wrap"><h2>Confirm send</h2><button type="button" class="modal-close" aria-label="Close">✕</button></div>
+        <div class="callout confirm" id="ceConfirmSummary" role="status"></div>
+        <div class="exp" style="margin-top:14px">
+          <button class="btn-primary" id="ceConfirmSendBtn">Yes, send now</button>
+          <button class="btn-ghost" id="ceConfirmCancelBtn">Cancel</button>
+        </div>
       </dialog>
     </section>
 

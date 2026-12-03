@@ -33,7 +33,7 @@ Yang bisa dilakukan, secara garis besar:
 - **Marketing dan produk**: atribusi iklan, program referral, push notification, kesehatan aplikasi, dan perilaku pengguna di aplikasi yang dicocokkan dengan database (siapa membeli, di mana orang berhenti, fitur apa yang dipakai).
 - **Alat bantu**: bertanya dalam bahasa biasa (Ask), menjelajah tabel mentah, dan menulis query SQL sendiri (read-only).
 
-Akses diatur per orang: admin (superuser) memilih tab mana yang boleh dibuka setiap akun. Saat ini ada 54 tab dalam 8 grup.
+Akses diatur per orang: admin (superuser) memilih tab mana yang boleh dibuka setiap akun. Saat ini ada 55 tab dalam 8 grup.
 
 ## 2. Istilah penting
 
@@ -160,6 +160,7 @@ Urutan dan pengelompokan mengikuti sidebar aplikasi. Klik nama tab untuk penjela
 | [Monthly Review](#tab-monthly-review) | Deck rapat internal, ditampilkan satu halaman per layar. |
 | [Manage users](#tab-admin) | Membuat akun login dan memilih section yang boleh dilihat tiap orang (superuser). |
 | [Activity log](#tab-activity-log) | Riwayat login, export, pertanyaan Ask, query SQL, lihat portfolio, lihat linimasa investor di User behavior, dan perubahan akun (superuser). |
+| [Custom email](#tab-custom-email) | (belum ada ringkasan) |
 
 ## 4. Arsitektur dan teknologi
 
@@ -1767,6 +1768,17 @@ Setiap tab berisi: **Untuk apa** (ringkas), **Penjelasan sederhana** (sama denga
   - Endpoint: `GET /api/admin/audit-log`
   - Tabel Supabase: `dashboard_audit_log`
 
+<a id="tab-custom-email"></a>
+#### Custom email
+
+- **Untuk apa**: _(belum ada ringkasan di docs/content.js)_
+- **Data yang dibaca**: _(belum diisi)_
+- **Cara hitung**: _(belum diisi)_
+- **Detail teknis** (otomatis dari kode):
+  - Id tab untuk hak akses: `custom-email`
+  - Endpoint: `POST /api/admin/custom-email`
+  - Tabel Supabase: `dashboard_audit_log`
+
 ## 7. Deploy dan pemeliharaan
 
 ### 7.1 Situs live
@@ -1837,6 +1849,8 @@ Endpoint yang tidak terikat pada satu tab: login dan akun, admin, ekspor, jadwal
 
 Bagian berikut belum lengkap saat dokumen ini dibuat:
 
+- Tab "Custom email" (custom-email) belum punya entri di docs/content.js TABS.
+- Tab "Custom email" (custom-email) tidak punya entri di tab Documentation.
 - Tabel Supabase "bq_alert_state" belum punya deskripsi di docs/content.js SUPABASE_TABLES.
 - Tab "Booth event": panel "Journey: registration to purchase" di TAB_DETAILS tidak ditemukan di halaman.
 - Tab "Booth event": panel "Welcome bonus (new customers)" di TAB_DETAILS tidak ditemukan di halaman.

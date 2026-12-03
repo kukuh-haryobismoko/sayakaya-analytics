@@ -9455,14 +9455,26 @@ function allTabsGrouped() {
     .filter((g) => g.tabs.length);
 }
 
+const ceRecipients = () => [...new Set($('#ceTo').value.split(/[\s,;]+/).filter(Boolean))];
 function renderAdminTabsPicker(selected = []) {
   const checked = new Set(selected);
-  $('#adminTabsPicker').innerHTML = allTabsGrouped().map((g) => `
+  $('#adminTabsPicker').innerHTML = `<label class="admin-tab-row"><input type="checkbox" data-all><strong>Select all sections</strong></label>` + allTabsGrouped().map((g) => `
     <div class="admin-tabs-group">
-      <div class="admin-tabs-group-label">${g.label}</div>
+      <label class="admin-tabs-group-label"><input type="checkbox" data-group-all> ${g.label}</label>
       ${g.tabs.map((t) => `<label class="admin-tab-row"><input type="checkbox" value="${t.id}" ${checked.has(t.id) ? 'checked' : ''}><span class="nav-icon">${t.icon}</span>${t.label}</label>`).join('')}
     </div>
   `).join('');
+  syncAdminSelectAll();
+}
+// Group / global "select all" boxes mirror their children (indeterminate when partial).
+function syncAdminSelectAll() {
+  const sync = (box, items) => {
+    const n = items.filter((i) => i.checked).length;
+    box.checked = n === items.length && n > 0;
+    box.indeterminate = n > 0 && n < items.length;
+  };
+  $$('#adminTabsPicker .admin-tabs-group').forEach((g) => sync(g.querySelector('[data-group-all]'), [...g.querySelectorAll('input[value]')]));
+  sync($('#adminTabsPicker [data-all]'), [...$$('#adminTabsPicker input[value]')]);
 }
 
 let editingUserId = null;
@@ -10011,7 +10023,7 @@ function presPrev() { presRenderPage(presPageNum - 1); }
 // the current user isn't allowed to see, and lands on the first tab they can
 // actually use (the HTML defaults to "portfolio" active, which may not be
 // permitted).
-const SUPERUSER_ONLY_TABS = ['admin', 'activity-log'];
+const SUPERUSER_ONLY_TABS = ['admin', 'activity-log', 'custom-email'];
 function applyPermissions(user) {
   currentUser = user;
   const displayName = user.username || user.email || '';
@@ -10316,6 +10328,30 @@ function wire() {
       `Subject: ${$('#ssEmailSubject').value}`, 'Sent emails cannot be recalled.',
     ]);
     $('#ssConfirmModal').showModal();
+  });
+  $('#adminTabsPicker').addEventListener('change', (e) => {
+    const el = e.target;
+    const scope = el.hasAttribute('data-all') ? $('#adminTabsPicker') : el.hasAttribute('data-group-all') ? el.closest('.admin-tabs-group') : null;
+    if (scope) scope.querySelectorAll('input[value]').forEach((i) => { i.checked = el.checked; });
+    syncAdminSelectAll();
+  });
+  $('#ceSendBtn').addEventListener('click', () => {
+    const to = ceRecipients();
+    const err = !/@sayakaya\.id>?$/i.test($('#ceFrom').value.trim()) ? 'Sender must be an @sayakaya.id address.' : !to.length ? 'Add at least one recipient.' : !$('#ceSubject').value.trim() || !$('#ceBody').value.trim() ? 'Subject and body are required.' : '';
+    $('#ceStatus').textContent = err;
+    if (err) return;
+    setSendConfirm($('#ceConfirmSummary'), to.length, [`From: ${$('#ceFrom').value.trim()}`, `To: ${plural(to.length, 'recipient')}: ${to.join(', ')}`, 'When: right away', `Subject: ${$('#ceSubject').value}`, 'Sent emails cannot be recalled.']);
+    $('#ceConfirmModal').showModal();
+  });
+  $('#ceConfirmCancelBtn').addEventListener('click', () => $('#ceConfirmModal').close());
+  $('#ceConfirmSendBtn').addEventListener('click', async () => {
+    $('#ceConfirmModal').close();
+    $('#ceStatus').textContent = 'Sending...';
+    try {
+      const r = await api('/api/admin/custom-email', { method: 'POST', body: JSON.stringify({
+        from: $('#ceFrom').value.trim(), to: ceRecipients(), subject: $('#ceSubject').value, body: $('#ceBody').value }) });
+      $('#ceStatus').textContent = `Sent ${r.sent}${r.failed.length ? `, failed: ${r.failed.join(', ')}` : ''}.`;
+    } catch (e) { $('#ceStatus').textContent = e.message; }
   });
   $('#ssConfirmCancelBtn').addEventListener('click', () => $('#ssConfirmModal').close());
   $('#ssConfirmSendBtn').addEventListener('click', () => {

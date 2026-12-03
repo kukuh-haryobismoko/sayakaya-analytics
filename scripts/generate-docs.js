@@ -237,6 +237,7 @@ if (arStart >= 0) {
 const PATH_TABS = [
   [/^\/api\/admin\/users/, ['admin']],
   [/^\/api\/admin\/audit-log/, ['activity-log']],
+  [/^\/api\/admin\/custom-email/, ['custom-email']],
   [/^\/api\/presentations\//, ['presentation', 'monthly-review']],
   [/^\/api\/analysis\/coverage/, analysisTabs],
 ];
