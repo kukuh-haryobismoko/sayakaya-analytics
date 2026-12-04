@@ -46,7 +46,6 @@ const USERS = '`sayakaya.main.users`';
 const FUNDS = '`sayakaya.main.funds`';
 const PORT = '`sayakaya.main.portfolios`';
 const MIFEE = '`sayakaya.mi_fee_logs.mi_fee`';
-const MIS_PF = '`sayakaya.mi_fee_logs.portfolios`';
 const MGMT_FEE_LOGS = '`sayakaya.main.management_fee_logs`';
 
 function range(from?: string, to?: string) {
@@ -6662,7 +6661,7 @@ export const misSalesDaily = (from?: string, to?: string): Query => {
         SELECT
           DATE(p.created_at) AS date,
           SUM(p.amount) AS aum_app
-        FROM ${MIS_PF} p
+        FROM ${PORT_WITH_CODE} p
         JOIN (
           SELECT DISTINCT ru.sid_code
           FROM user_ta_ratio r
@@ -6677,7 +6676,7 @@ export const misSalesDaily = (from?: string, to?: string): Query => {
         SELECT
           DATE(p.created_at) AS date,
           SUM(p.amount) AS aum_manual
-        FROM ${MIS_PF} p
+        FROM ${PORT_WITH_CODE} p
         JOIN (
           SELECT DISTINCT ru.sid_code
           FROM user_ta_ratio r

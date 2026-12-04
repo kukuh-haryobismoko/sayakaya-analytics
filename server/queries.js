@@ -1917,7 +1917,6 @@ const appPerfTraces = (from, to) => {
 // mostly older Google accounts adding a phone number), so it is counted
 // apart and kept out of every funnel number.
 const GA4_EVENTS = '`sayakaya.analytics_266759216.events_*`';
-const MIS_PF = '`sayakaya.mi_fee_logs.portfolios`';
 const pfnSource = (d) => `CONCAT(IFNULL(${d}.source, '(none)'), IF(IFNULL(${d}.medium, '(none)') = '(none)', '', CONCAT(' / ', ${d}.medium)))`;
 // One row per device that started sign-up in the period. GA4 is read from
 // the period start to today, so the scan grows with the range, not with
@@ -6488,7 +6487,7 @@ const misSalesDaily = (from, to) => {
         SELECT
           DATE(p.created_at) AS date,
           SUM(p.amount) AS aum_app
-        FROM ${MIS_PF} p
+        FROM ${PORT_WITH_CODE} p
         JOIN (
           SELECT DISTINCT ru.sid_code
           FROM user_ta_ratio r
@@ -6503,7 +6502,7 @@ const misSalesDaily = (from, to) => {
         SELECT
           DATE(p.created_at) AS date,
           SUM(p.amount) AS aum_manual
-        FROM ${MIS_PF} p
+        FROM ${PORT_WITH_CODE} p
         JOIN (
           SELECT DISTINCT ru.sid_code
           FROM user_ta_ratio r
