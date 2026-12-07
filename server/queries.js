@@ -4282,6 +4282,7 @@ const sinvestHoldingsAsOf = (sid, date) => {
 };
 
 // Revenue: management fee earned per fund, prorated daily from AUM
+// Only ACTIVE and UPDATE funds count (same rule as AUM history); INACTIVE funds are excluded.
 // Daily AUM snapshots (portfolio_with_code) x the management fee rate in
 // effect (latest_mgmt_fee, deduped by updated_at) gives a daily fee accrual,
 // split into AperD's and MI's share. Grouped by month + fund for the detail
@@ -4324,6 +4325,7 @@ function revenueCTEs(from, to, granularity = 'month', fund = '', mi = '') {
         LEFT JOIN ${IM} im ON im.id = f.investment_manager_id
         LEFT JOIN latest_mgmt_fee lmf ON f.id = lmf.management_fee_id
         WHERE DATE(pwc.created_at) BETWEEN DATE_ADD(CAST(@from AS DATE), INTERVAL 1 DAY) AND DATE_ADD(CAST(@to AS DATE), INTERVAL 1 DAY)
+          AND f.listing_status IN ('ACTIVE', 'UPDATE')
           AND ${FUND_MI_FILTER_SQL}
         GROUP BY DATE_SUB(DATE(pwc.created_at), INTERVAL 1 DAY), pwc.id, f.sinvest_code, f.name,
           COALESCE(im.common_name, im.name)
