@@ -1,6 +1,6 @@
 # Dokumentasi Sayakaya Analytics
 
-> File ini dibuat otomatis oleh `scripts/generate-docs.js` setiap kali `npm run docs` atau `npm run deploy:all` dijalankan. Jangan mengedit file ini langsung: ubah kodenya, teks di `docs/content.js`, atau teks tab Documentation di aplikasi, lalu jalankan ulang. Isi ini sesuai kode pada commit `747d23f (2026-12-03)`.
+> File ini dibuat otomatis oleh `scripts/generate-docs.js` setiap kali `npm run docs` atau `npm run deploy:all` dijalankan. Jangan mengedit file ini langsung: ubah kodenya, teks di `docs/content.js`, atau teks tab Documentation di aplikasi, lalu jalankan ulang. Isi ini sesuai kode pada commit `a96670f (2026-12-07)`.
 
 ## Cara membaca dokumen ini
 
@@ -387,7 +387,7 @@ Salinan database produksi aplikasi Sayakaya di BigQuery: akun dan profil penggun
 | `__TABLES__` |  | alat bantu (Ask, Data explorer, ML) |
 | `bonus_portfolios` | Unit bonus dari kampanye promo, dengan status on_going, redeemed, atau succeeded. | Campaign revenue, Data explorer, Engagement analysis, Forecast & churn, Growth, Investor journey, Overview, Portfolio (PWC), Portfolio (SInvest), Portfolio (TX), Portfolio Explorer (Main), Product funnel, Redemption analysis, Send e-statement & portfolio, Subscription analysis |
 | `campaigns` | Kampanye promo: kode, kuota, bonus, periode. | Campaign revenue, Data explorer, Growth |
-| `funds` | Daftar reksa dana: nama, jenis, manajer investasi, NAV dan AUM terbaru, fee. | AUM history, Booth event, Campaign revenue, Data explorer, Engagement analysis, Event code tracking, Forecast & churn, Growth, HNWI, HNWI bonus, Investor journey, MIS Channel & AUM, Overview, Performance, Portfolio (PWC), Portfolio (SInvest), Portfolio (TX), Portfolio Explorer (GS), Portfolio Explorer (Main), Product funnel, Redemption analysis, Referral activity, Referral program, Referral program (KYC based), Remisier sharing (GS), Remisier sharing (PWC), Remisier transactions, Revenue (GS), Revenue (PWC), Revenue trend, Send e-statement & portfolio, Subscription analysis, User lifetime, Users transactions |
+| `funds` | Daftar reksa dana: nama, jenis, manajer investasi, NAV dan AUM terbaru, fee. | AUM history, Booth event, Campaign revenue, Data explorer, Engagement analysis, Event code tracking, Forecast & churn, Growth, HNWI, HNWI bonus, Investor journey, MIS Channel & AUM, MIS Report, Overview, Performance, Portfolio (PWC), Portfolio (SInvest), Portfolio (TX), Portfolio Explorer (GS), Portfolio Explorer (Main), Product funnel, Redemption analysis, Referral activity, Referral program, Referral program (KYC based), Remisier sharing (GS), Remisier sharing (PWC), Remisier transactions, Revenue (GS), Revenue (PWC), Revenue trend, Send e-statement & portfolio, Subscription analysis, User lifetime, Users transactions |
 | `fx_rates` |  | AUM history, Booth event, Campaign revenue, Dormant win-back, Engagement analysis, Event code tracking, Growth, HNWI, HNWI bonus, Investor journey, MIS Channel & AUM, MIS Report, Onboarding analysis, Overview, Portfolio (PWC), Portfolio (SInvest), Portfolio (TX), Portfolio Explorer (GS), Portfolio Explorer (Main), Product funnel, Reconciliation, Redemption analysis, Referral activity, Referral program, Referral program (KYC based), Remisier sharing (GS), Remisier sharing (PWC), Remisier transactions, Revenue (GS), Revenue (PWC), Revenue trend, Send e-statement & portfolio, Subscription analysis, Top investors, User lifetime, Users transactions |
 | `geo` | Provinsi dan kota untuk peta sebaran investor. | Overview |
 | `goal_snapshots` | Snapshot harian nilai per goal (sumber "GS"). | Portfolio Explorer (GS), Remisier sharing (GS), Revenue (GS) |
@@ -415,8 +415,8 @@ Hasil pipeline perhitungan fee: fee harian per manajer investasi dan snapshot po
 | `__TABLES__` |  | alat bantu (Ask, Data explorer, ML) |
 | `mi_fee` | Fee harian per fund dan AUM harian platform. | AUM history, Forecast & churn, MIS Channel & AUM |
 | `portfolio_fix` | Versi portfolio_with_code dengan harga beli rata-rata yang sudah dikoreksi. | Booth event, Event code tracking, Portfolio (SInvest), Portfolio (TX), Portfolio Explorer (Main), Referral program, Referral program (KYC based), Send e-statement & portfolio |
-| `portfolio_with_code` | Snapshot portofolio harian per investor (sumber "PWC"), mulai 14 Januari 2026. | HNWI, Overview, Portfolio (PWC), Portfolio Explorer (GS), Referral activity, Remisier sharing (PWC), Revenue (PWC), Revenue trend, User lifetime |
-| `portfolios` |  | Forecast & churn, MIS Report |
+| `portfolio_with_code` | Snapshot portofolio harian per investor (sumber "PWC"), mulai 14 Januari 2026. | HNWI, MIS Report, Overview, Portfolio (PWC), Portfolio Explorer (GS), Referral activity, Remisier sharing (PWC), Revenue (PWC), Revenue trend, User lifetime |
+| `portfolios` |  | Forecast & churn |
 
 #### `mis`
 
@@ -1530,7 +1530,7 @@ Setiap tab berisi: **Untuk apa** (ringkas), **Penjelasan sederhana** (sama denga
   - Id tab untuk hak akses: `mis-report`
   - Endpoint: `GET /api/analysis/coverage`, `POST /api/mis/download`, `GET /api/mis/daily`, `GET /api/mis/weekly`, `GET /api/mis/monthly`, `GET /api/mis/sales`
   - Fungsi query (`server/queries.js`): `analysisCoverage`, `misDailyReport`, `misDownloadUpsert`, `misMonthlySummary`, `misSalesDaily`, `misWeeklyReport`
-  - Tabel BigQuery yang disentuh: `analytics_266759216.events_*`, `main.fx_rates`, `main.switching_transactions`, `main.transactions`, `main.users`, `mi_fee_logs.portfolios`, `mis.download_manual`
+  - Tabel BigQuery yang disentuh: `analytics_266759216.events_*`, `main.funds`, `main.fx_rates`, `main.switching_transactions`, `main.transactions`, `main.users`, `mi_fee_logs.portfolio_with_code`, `mis.download_manual`
 
 <a id="tab-mis-channel"></a>
 #### MIS Channel & AUM
