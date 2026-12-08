@@ -144,9 +144,9 @@ function computeReferralEligibility(rows) {
 }
 
 // Friendly column names for the "Portfolio" sheet in the combined export.
-// USD/IDR used by the portfolio exports: T-1 rate (day before `date`, default today), forward-filled.
+// USD/IDR used by the portfolio exports: T-1 rate (day before the portfolio date: `date`, default yesterday), forward-filled.
 async function fxInfo(date) {
-  const d = date || new Date().toLocaleDateString('sv', { timeZone: 'Asia/Jakarta' });
+  const d = date || new Date(Date.now() - 864e5).toLocaleDateString('sv', { timeZone: 'Asia/Jakarta' }); // live = yesterday's portfolio
   const [r] = await runQuery('SELECT rate, rate_date FROM `sayakaya.main.fx_rates` WHERE rate_date <= DATE_SUB(CAST(@d AS DATE), INTERVAL 1 DAY) ORDER BY rate_date DESC LIMIT 1', { d });
   return r ? { rate: Number(r.rate), date: PDF.val(r.rate_date) } : null;
 }

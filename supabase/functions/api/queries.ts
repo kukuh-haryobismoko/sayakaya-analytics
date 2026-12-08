@@ -28,8 +28,8 @@ const FX_END = "(SELECT rate FROM `sayakaya.main.fx_rates` WHERE rate_date <= LE
 // SUM of a per-row amount where only USD funds get the period-end rate (scalar subquery must sit outside the aggregate).
 const ccySum = (x: string, fx = FX_END) => `(SUM(IF(f.currency = 'USD', ${x}, 0)) * ${fx} + SUM(IF(f.currency = 'USD', 0, ${x})))`;
 const FX_NOW = "(SELECT rate FROM `sayakaya.main.fx_rates` ORDER BY rate_date DESC LIMIT 1)";
-// Portfolio valuation uses the PREVIOUS day's USD rate (T-1): live = yesterday, as-of D = D-1. Forward-filled over weekends.
-const FX_PREV = "(SELECT rate FROM `sayakaya.main.fx_rates` WHERE rate_date <= DATE_SUB(CURRENT_DATE('Asia/Jakarta'), INTERVAL 1 DAY) ORDER BY rate_date DESC LIMIT 1)";
+// Portfolio valuation uses the USD rate the day before the portfolio date (T-1): live portfolio = yesterday's snapshot, so today-2; as-of D = D-1. Forward-filled over weekends.
+const FX_PREV = "(SELECT rate FROM `sayakaya.main.fx_rates` WHERE rate_date <= DATE_SUB(CURRENT_DATE('Asia/Jakarta'), INTERVAL 2 DAY) ORDER BY rate_date DESC LIMIT 1)";
 // Per-row IDR multiplier for unit*NAV values: FX_PREV (T-1) for live holdings; kPrev = rate on the day before the @param date for as-of ones.
 const kNow = `IF(f.currency = 'USD', ${FX_PREV}, 1)`;
 // Rate column for export summaries.
