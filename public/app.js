@@ -9944,6 +9944,7 @@ const PRES_VIEWS = {
 const presentationCache = {}; // month -> pdf.js PDFDocumentProxy
 const presHtmlCache = {}; // month -> deck HTML text, or false when only a PDF exists
 let presDeck = null; // { frame, slides } while an HTML deck is on-screen
+const presDecks = {}; // month -> built deck (iframe kept alive, so switching back is instant)
 let presActiveView = 'presentation'; // which PRES_VIEWS entry is on-screen
 let presPdfDoc = null;
 let presPageNum = 1;
@@ -9992,12 +9993,11 @@ function loadReviewMonths() {
 // via DECK_CSS, count-up on big numbers. Decks without an HTML file (404) fall
 // back to the PDF viewer below.
 const DECK_CSS = `html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff}
-.slide:not(.on){display:none!important}
-.slide.on{animation:dk-fade .4s both}
-.slide.on .a{animation:dk-in .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
-@keyframes dk-fade{from{opacity:0}to{opacity:1}}
-@keyframes dk-in{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
-@media (prefers-reduced-motion:reduce){.slide.on,.slide.on .a{animation:none!important}}`;
+.slide{position:absolute!important;left:0!important;top:0!important;margin:0!important;visibility:hidden}
+.slide.on{visibility:visible}
+.slide.on .a{animation:dk-in .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(min(var(--i,0),9)*55ms + 40ms)}
+@keyframes dk-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.slide.on .a{animation:none!important}}`;
 async function fetchDeckHtml(month) {
   if (!(month in presHtmlCache)) {
     const res = await fetch(`${API_BASE}/api/presentations/${month}?format=html`, { headers: authHeaders() });
@@ -10014,25 +10014,29 @@ function deckUnits(slide, win) {
   while (n.children.length === 1 && !/^(img|svg|table)$/i.test(n.firstElementChild.tagName)) n = n.firstElementChild;
   return [...n.children].flatMap((c) => (c.children.length >= 3 && /grid|flex/.test(win.getComputedStyle(c).display) ? [...c.children] : [c]));
 }
-function presShowHtml(view, html) {
+function presShowHtml(view, month, html) {
   const cfg = PRES_VIEWS[view];
   const stage = $(cfg.stage);
   $(cfg.canvas).style.display = 'none';
-  let frame = stage.querySelector('.pres-frame');
-  if (!frame) {
-    frame = document.createElement('iframe');
-    frame.className = 'pres-frame';
-    frame.setAttribute('sandbox', 'allow-same-origin');
-    frame.tabIndex = -1;
-    stage.prepend(frame);
+  stage.querySelectorAll('.pres-frame').forEach((f) => { f.style.display = 'none'; });
+  const hit = presDecks[month];
+  if (hit) {
+    hit.slides.forEach((sl) => sl.classList.remove('on'));
+    hit.frame.style.display = '';
+    presDeck = hit;
+    return Promise.resolve();
   }
-  frame.style.display = '';
+  const frame = document.createElement('iframe');
+  frame.className = 'pres-frame';
+  frame.setAttribute('sandbox', 'allow-same-origin');
+  frame.tabIndex = -1;
+  stage.prepend(frame);
   return new Promise((resolve) => {
     frame.onload = () => {
       const doc = frame.contentDocument;
       const slides = [...doc.querySelectorAll('.slide')].filter((x) => !x.parentElement.closest('.slide'));
       slides.forEach((sl) => deckUnits(sl, frame.contentWindow).forEach((u, i) => { u.classList.add('a'); u.style.setProperty('--i', i); }));
-      presDeck = { frame, slides, view, token: 0 };
+      presDeck = presDecks[month] = { frame, slides, view, token: 0 };
       resolve();
     };
     frame.srcdoc = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `<style>${DECK_CSS}</style></head>`) : `<style>${DECK_CSS}</style>${html}`;
@@ -10049,6 +10053,7 @@ function presGo(n) {
   presPageNum = Math.max(1, Math.min(n, d.slides.length));
   d.slides.forEach((sl, i) => sl.classList.toggle('on', i === presPageNum - 1));
   $(PRES_VIEWS[d.view].counter).textContent = `${presPageNum} / ${d.slides.length}`;
+  $(PRES_VIEWS[d.view].stage).style.setProperty('--pg', presPageNum / d.slides.length);
   presFit();
   presCountUp(d.slides[presPageNum - 1], ++d.token);
 }
@@ -10073,6 +10078,11 @@ function presCountUp(slide, token) {
     requestAnimationFrame(tick);
   });
 }
+// After a deck opens, quietly fetch the view's other decks so the next click is instant.
+function presPrefetch(view) {
+  const run = () => $$(`${PRES_VIEWS[view].seg} button`).reduce((p, b) => p.then(() => fetchDeckHtml(b.dataset.month).catch(() => {})), Promise.resolve());
+  setTimeout(run, 1500);
+}
 async function loadPresentation(view, month) {
   presActiveView = view;
   presPageNum = 1;
@@ -10080,8 +10090,9 @@ async function loadPresentation(view, month) {
     const html = await fetchDeckHtml(month);
     if (html) {
       presPdfDoc = null;
-      await presShowHtml(view, html);
+      await presShowHtml(view, month, html);
       presGo(1);
+      presPrefetch(view);
       return;
     }
     presDeck = null;
@@ -10118,6 +10129,7 @@ async function presRenderPage(n) {
   canvas.style.height = `${viewport.height / dpr}px`;
   await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
   $(cfg.counter).textContent = `${presPageNum} / ${presPdfDoc.numPages}`;
+  stage.style.setProperty('--pg', presPageNum / presPdfDoc.numPages);
 }
 function presNext() { presRenderPage(presPageNum + 1); }
 function presPrev() { presRenderPage(presPageNum - 1); }
@@ -10341,6 +10353,8 @@ function wire() {
     if (!$(`#${presActiveView}`).classList.contains('active')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); presNext(); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); presPrev(); }
+    else if (e.key === 'Home') { e.preventDefault(); presRenderPage(1); }
+    else if (e.key === 'End') { e.preventDefault(); presRenderPage(1e6); }
   });
   $$('#themeSeg button').forEach((b) => b.addEventListener('click', () => setThemeChoice(b.dataset.themeChoice)));
   $$('#langSeg button').forEach((b) => b.addEventListener('click', () => setLang(b.dataset.lang)));

@@ -331,6 +331,9 @@ main { padding: 24px; max-width: 1280px; margin: 0 auto; width: 100%; }
   background: rgba(0,0,0,.4); color: #fff; font-size: 20px; line-height: 1;
 }
 .pres-nav:hover { background: rgba(0,0,0,.6); }
+.presentation-stage::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--pg, 0) * 100%); background: var(--accent, #4f8cff); transition: width .3s; pointer-events: none; }
+.pres-nav { opacity: .35; transition: opacity .2s, background .2s; }
+.presentation-stage:hover .pres-nav { opacity: 1; }
 .pres-prev { left: 14px; }
 .pres-next { right: 14px; }
 .presentation-counter, .presentation-hint {
