@@ -9995,9 +9995,11 @@ function loadReviewMonths() {
 const DECK_CSS = `html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff}
 .slide{position:absolute!important;left:0!important;top:0!important;margin:0!important;visibility:hidden}
 .slide.on{visibility:visible}
-.slide.on .a{animation:dk-in .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(min(var(--i,0),9)*55ms + 40ms)}
-@keyframes dk-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.slide.on .a{animation:none!important}}`;
+.slide.on{animation:dk-fade .4s both}
+.slide.on .a{animation:dk-in .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
+@keyframes dk-fade{from{opacity:0}to{opacity:1}}
+@keyframes dk-in{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion:reduce){.slide.on,.slide.on .a{animation:none!important}}`;
 async function fetchDeckHtml(month) {
   if (!(month in presHtmlCache)) {
     const res = await fetch(`${API_BASE}/api/presentations/${month}?format=html`, { headers: authHeaders() });
