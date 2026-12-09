@@ -459,6 +459,7 @@ const PRESENTATIONS: Record<string, { tab: string }> = {
   'review-september': { tab: 'monthly-review' },
   'review-october': { tab: 'monthly-review' },
   'ua-2026-11': { tab: 'monthly-review' },
+  'funnel-2026-12': { tab: 'monthly-review' },
 };
 // The daily refresh uploads later months as review-YYYY-MM.pdf; list them so the
 // Monthly Review tab can grow a button without a code change.

@@ -362,6 +362,7 @@ function createApp({ serveStatic = true } = {}) {
     august: { label: 'August 2026', file: 'sayakaya-august-review-deck.pdf', html: 'design-deck/deck-print.html', tab: 'monthly-review' },
     'review-september': { label: 'September 2026', file: 'sayakaya-september-review-deck.pdf', html: 'design-deck-september/deck-print.html', tab: 'monthly-review' },
     'review-october': { label: 'October 2026', file: 'sayakaya-october-review-deck.pdf', html: 'design-deck-october/deck-print.html', tab: 'monthly-review' },
+    'funnel-2026-12': { label: 'December 2026, User Funnel Lifecycle', file: 'funnel-lifecycle-2026-12.pdf', html: 'funnel-lifecycle-2026-12.html', tab: 'monthly-review' },
     'ua-2026-11': { label: 'User Acquisition, November 2026', file: 'sayakaya-2026-11-user-acquisition-deck.pdf', html: 'design-deck-ua/deck-print.html', tab: 'monthly-review' },
   };
   // The daily refresh publishes later months as review-YYYY-MM with no entry above.
