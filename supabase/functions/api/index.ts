@@ -488,6 +488,9 @@ on('GET', '/api/presentations/:month', async (_req, params, url, user) => {
   });
   if (html && !res.ok) return json({ error: 'No HTML version of that deck.' }, 404);
   if (!res.ok) return json({ error: 'Deck file not found in storage.' }, 502);
+  // Content type is best effort only: Supabase serves HTML bodies as text/plain
+  // (anti-XSS), and the dashboard never renders this URL directly — it injects
+  // the text into a sandboxed iframe srcdoc.
   return new Response(res.body, { headers: { 'content-type': html ? 'text/html; charset=utf-8' : 'application/pdf' } });
 });
 
