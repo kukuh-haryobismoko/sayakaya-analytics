@@ -9,7 +9,8 @@ html.pres .slide.on{visibility:visible;animation:dk-fade .4s both}
 html.pres .slide.on .a{animation:dk-in .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
 @keyframes dk-fade{from{opacity:0}to{opacity:1}}
 @keyframes dk-in{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
-html.pres #pc{position:fixed;right:16px;bottom:12px;font:12px -apple-system,sans-serif;color:#fff;opacity:.55;z-index:9;user-select:none}
+html.pres .page-num{display:none}
+html.pres #pc{position:fixed;right:14px;bottom:12px;font:600 13px -apple-system,sans-serif;color:#fff;background:rgba(15,16,32,.55);padding:3px 10px;border-radius:12px;z-index:9;user-select:none}
 html.pres #pb{position:fixed;left:0;bottom:0;height:3px;background:#7887dd;width:0;transition:width .3s;z-index:9}
 @media (prefers-reduced-motion:reduce){html.pres .slide.on,html.pres .slide.on .a{animation:none!important}}}</style>"""
 JS = """<div id="pc"></div><div id="pb"></div><script>(()=>{
