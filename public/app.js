@@ -10065,14 +10065,15 @@ function presCountUp(slide, token) {
   const win = presDeck.frame.contentWindow;
   slide.querySelectorAll('*').forEach((el) => {
     if (el.children.length) return;
-    const m = /^([−+-]?)(\d[\d,]*)(\.\d+)?(\s?[%×xKMB]?)$/.exec(el.textContent.trim());
+    if (el.dataset.cu === undefined) el.dataset.cu = el.textContent.trim(); // original text; the count-up overwrites textContent
+    const m = /^([−+-]?)(\d[\d,]*)(\.\d+)?(\s?[%×xKMB]?)$/.exec(el.dataset.cu);
     if (!m || parseFloat(win.getComputedStyle(el).fontSize) < 36) return;
     const end = parseFloat(m[2].replace(/,/g, '') + (m[3] || ''));
     const dec = m[3] ? m[3].length - 1 : 0;
     const fmt = (v) => { const t = v.toFixed(dec); return m[2].includes(',') ? Number(t).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : t; };
     const t0 = performance.now() + 250;
     const tick = (now) => {
-      if (!presDeck || presDeck.token !== token) return;
+      if (!presDeck || presDeck.token !== token) { el.textContent = m[0]; return; }
       const p = Math.min(Math.max((now - t0) / 1000, 0), 1);
       el.textContent = p >= 1 ? m[0] : m[1] + fmt(end * (1 - (1 - p) ** 3)) + m[4];
       if (p < 1) requestAnimationFrame(tick);

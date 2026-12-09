@@ -22,11 +22,11 @@ S.forEach(s=>units(s).forEach((u,i)=>{u.classList.add('a');u.style.setProperty('
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let cur=0,tok=0;
 const fit=()=>{const k=Math.min(innerWidth/1280,innerHeight/720);S.forEach(s=>s.style.transform=`translate(-50%,-50%) scale(${k})`)};
 const countUp=(sl,t)=>{if(reduce)return;sl.querySelectorAll('*').forEach(el=>{if(el.children.length)return;
-const m=/^([−+-]?)(\\d[\\d,]*)(\\.\\d+)?(\\s?[%×xKMB]?)$/.exec(el.textContent.trim());
+if(el.dataset.cu===undefined)el.dataset.cu=el.textContent.trim();const m=/^([−+-]?)(\\d[\\d,]*)(\\.\\d+)?(\\s?[%×xKMB]?)$/.exec(el.dataset.cu);
 if(!m||parseFloat(getComputedStyle(el).fontSize)<36)return;
 const end=parseFloat(m[2].replace(/,/g,'')+(m[3]||''));const dec=m[3]?m[3].length-1:0;
 const fmt=v=>{const x=v.toFixed(dec);return m[2].includes(',')?Number(x).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec}):x};
-const t0=performance.now()+250;const tick=now=>{if(tok!==t)return;const p=Math.min(Math.max((now-t0)/1000,0),1);
+const t0=performance.now()+250;const tick=now=>{if(tok!==t){el.textContent=m[0];return}const p=Math.min(Math.max((now-t0)/1000,0),1);
 el.textContent=p>=1?m[0]:m[1]+fmt(end*(1-(1-p)**3))+m[4];if(p<1)requestAnimationFrame(tick)};requestAnimationFrame(tick)})};
 const go=n=>{cur=Math.max(0,Math.min(n,S.length-1));S.forEach((s,i)=>s.classList.toggle('on',i===cur));
 document.getElementById('pc').textContent=(cur+1)+' / '+S.length;document.getElementById('pb').style.width=(cur+1)/S.length*100+'%';
