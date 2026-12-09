@@ -452,6 +452,7 @@ const PRESENTATIONS_SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
 const PRESENTATIONS_SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const PRESENTATIONS: Record<string, { tab: string }> = {
   july: { tab: 'presentation' },
+  december: { tab: 'presentation' },
   september: { tab: 'presentation' },
   november: { tab: 'presentation' },
   august: { tab: 'monthly-review' },
@@ -473,18 +474,21 @@ on('GET', '/api/presentations', async (_req, _params, _url, user) => {
   const files: { name: string }[] = await res.json();
   return json({ decks: files.map((f) => f.name.replace(/\.pdf$/, '')).filter((k) => REVIEW_KEY.test(k)).sort() });
 });
-on('GET', '/api/presentations/:month', async (_req, params, _url, user) => {
+on('GET', '/api/presentations/:month', async (_req, params, url, user) => {
   const deck = PRESENTATIONS[params.month] ?? (REVIEW_KEY.test(params.month) ? { tab: 'monthly-review' } : undefined);
   if (!deck) return json({ error: 'No deck for that month.' }, 404);
   if (!A.userCan(user, deck.tab)) return json({ error: `You do not have access to this section (${deck.tab}).` }, 403);
-  const res = await fetch(`${PRESENTATIONS_SUPABASE_URL}/storage/v1/object/presentation-decks/${params.month}.pdf`, {
+  // ?format=html: the animated deck, stored as <key>.html next to <key>.pdf; 404 = none, the client falls back to the PDF.
+  const html = url.searchParams.get('format') === 'html';
+  const res = await fetch(`${PRESENTATIONS_SUPABASE_URL}/storage/v1/object/presentation-decks/${params.month}.${html ? 'html' : 'pdf'}`, {
     headers: {
       apikey: PRESENTATIONS_SERVICE_ROLE_KEY,
       Authorization: `Bearer ${PRESENTATIONS_SERVICE_ROLE_KEY}`,
     },
   });
+  if (html && !res.ok) return json({ error: 'No HTML version of that deck.' }, 404);
   if (!res.ok) return json({ error: 'Deck file not found in storage.' }, 502);
-  return new Response(res.body, { headers: { 'content-type': 'application/pdf' } });
+  return new Response(res.body, { headers: { 'content-type': html ? 'text/html; charset=utf-8' : 'application/pdf' } });
 });
 
 // Auth: change your own password

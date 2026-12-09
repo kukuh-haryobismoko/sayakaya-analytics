@@ -7835,6 +7835,8 @@ function hnwiCustomer(c, txs, cfg, today) {
     if (!Q && d <= cfg.purchaseTo && subs - redeemed >= cfg.minNetSubs) Q = d;
     if (live) for (const lot of lots) if (d >= lot.mark && lot.remaining > 0) credit(d, (lot.remaining * lot.rate) / 100 / 365, lot);
   }
+  // Net subs must still be at the minimum now: a later big redemption cancels the qualification.
+  if (Q && subs - redeemed < cfg.minNetSubs) Q = null;
   // Months of the program, each with what was earned in it after the 100 jt rule
   // (earlier months paid in the month it was reached), the AUM rule (that
   // month on is lost) and the overall cap.
@@ -9936,10 +9938,12 @@ function switchTab(name) {
 // only one is ever visible at a time, so a single set of "current deck" vars
 // is enough; PRES_VIEWS maps each tab name to its own DOM elements.
 const PRES_VIEWS = {
-  presentation: { seg: '#presentationMonthSeg', stage: '#presentationStage', canvas: '#presentationCanvas', counter: '#presentationCounter', defaultMonth: 'september' },
+  presentation: { seg: '#presentationMonthSeg', stage: '#presentationStage', canvas: '#presentationCanvas', counter: '#presentationCounter', defaultMonth: 'december' },
   'monthly-review': { seg: '#monthlyReviewMonthSeg', stage: '#monthlyReviewStage', canvas: '#monthlyReviewCanvas', counter: '#monthlyReviewCounter', defaultMonth: 'review-october' },
 };
 const presentationCache = {}; // month -> pdf.js PDFDocumentProxy
+const presHtmlCache = {}; // month -> deck HTML text, or false when only a PDF exists
+let presDeck = null; // { frame, slides } while an HTML deck is on-screen
 let presActiveView = 'presentation'; // which PRES_VIEWS entry is on-screen
 let presPdfDoc = null;
 let presPageNum = 1;
@@ -9981,10 +9985,108 @@ function loadReviewMonths() {
     })
     .catch(() => { reviewMonthsLoad = null; });
 }
+// HTML decks: the server sends a self-contained deck (top-level .slide divs,
+// 1280x720, no scripts). It is shown in a script-less same-origin iframe so the
+// deck's own CSS cannot leak into the dashboard; we drive it from here (the CSP
+// forbids scripts inside it): one slide visible at a time, entrance animations
+// via DECK_CSS, count-up on big numbers. Decks without an HTML file (404) fall
+// back to the PDF viewer below.
+const DECK_CSS = `html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff}
+.slide:not(.on){display:none!important}
+.slide.on{animation:dk-fade .4s both}
+.slide.on .a{animation:dk-in .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
+@keyframes dk-fade{from{opacity:0}to{opacity:1}}
+@keyframes dk-in{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
+@media (prefers-reduced-motion:reduce){.slide.on,.slide.on .a{animation:none!important}}`;
+async function fetchDeckHtml(month) {
+  if (!(month in presHtmlCache)) {
+    const res = await fetch(`${API_BASE}/api/presentations/${month}?format=html`, { headers: authHeaders() });
+    if (res.status === 404) presHtmlCache[month] = false;
+    else if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Request failed (${res.status})`);
+    else presHtmlCache[month] = await res.text();
+  }
+  return presHtmlCache[month];
+}
+// Elements that animate in: the slide's children (skipping single-child
+// wrappers), and a grid/flex row's children instead of the row itself.
+function deckUnits(slide, win) {
+  let n = slide;
+  while (n.children.length === 1 && !/^(img|svg|table)$/i.test(n.firstElementChild.tagName)) n = n.firstElementChild;
+  return [...n.children].flatMap((c) => (c.children.length >= 3 && /grid|flex/.test(win.getComputedStyle(c).display) ? [...c.children] : [c]));
+}
+function presShowHtml(view, html) {
+  const cfg = PRES_VIEWS[view];
+  const stage = $(cfg.stage);
+  $(cfg.canvas).style.display = 'none';
+  let frame = stage.querySelector('.pres-frame');
+  if (!frame) {
+    frame = document.createElement('iframe');
+    frame.className = 'pres-frame';
+    frame.setAttribute('sandbox', 'allow-same-origin');
+    frame.tabIndex = -1;
+    stage.prepend(frame);
+  }
+  frame.style.display = '';
+  return new Promise((resolve) => {
+    frame.onload = () => {
+      const doc = frame.contentDocument;
+      const slides = [...doc.querySelectorAll('.slide')].filter((x) => !x.parentElement.closest('.slide'));
+      slides.forEach((sl) => deckUnits(sl, frame.contentWindow).forEach((u, i) => { u.classList.add('a'); u.style.setProperty('--i', i); }));
+      presDeck = { frame, slides, view, token: 0 };
+      resolve();
+    };
+    frame.srcdoc = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `<style>${DECK_CSS}</style></head>`) : `<style>${DECK_CSS}</style>${html}`;
+  });
+}
+function presFit() {
+  if (!presDeck) return;
+  const stage = $(PRES_VIEWS[presDeck.view].stage);
+  const k = Math.min(stage.clientWidth / 1280, stage.clientHeight / 720);
+  presDeck.frame.style.transform = `translate(-50%,-50%) scale(${k})`;
+}
+function presGo(n) {
+  const d = presDeck;
+  presPageNum = Math.max(1, Math.min(n, d.slides.length));
+  d.slides.forEach((sl, i) => sl.classList.toggle('on', i === presPageNum - 1));
+  $(PRES_VIEWS[d.view].counter).textContent = `${presPageNum} / ${d.slides.length}`;
+  presFit();
+  presCountUp(d.slides[presPageNum - 1], ++d.token);
+}
+// Big plain numbers ("1.9×", "−70%", "3,793") count up from 0 when their slide opens.
+function presCountUp(slide, token) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const win = presDeck.frame.contentWindow;
+  slide.querySelectorAll('*').forEach((el) => {
+    if (el.children.length) return;
+    const m = /^([−+-]?)(\d[\d,]*)(\.\d+)?(\s?[%×xKMB]?)$/.exec(el.textContent.trim());
+    if (!m || parseFloat(win.getComputedStyle(el).fontSize) < 36) return;
+    const end = parseFloat(m[2].replace(/,/g, '') + (m[3] || ''));
+    const dec = m[3] ? m[3].length - 1 : 0;
+    const fmt = (v) => { const t = v.toFixed(dec); return m[2].includes(',') ? Number(t).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : t; };
+    const t0 = performance.now() + 250;
+    const tick = (now) => {
+      if (!presDeck || presDeck.token !== token) return;
+      const p = Math.min(Math.max((now - t0) / 1000, 0), 1);
+      el.textContent = p >= 1 ? m[0] : m[1] + fmt(end * (1 - (1 - p) ** 3)) + m[4];
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
 async function loadPresentation(view, month) {
   presActiveView = view;
   presPageNum = 1;
   try {
+    const html = await fetchDeckHtml(month);
+    if (html) {
+      presPdfDoc = null;
+      await presShowHtml(view, html);
+      presGo(1);
+      return;
+    }
+    presDeck = null;
+    $$('.pres-frame').forEach((f) => { f.style.display = 'none'; });
+    $(PRES_VIEWS[view].canvas).style.display = '';
     if (!presentationCache[month]) {
       const res = await fetch(`${API_BASE}/api/presentations/${month}`, { headers: authHeaders() });
       if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Request failed (${res.status})`);
@@ -9999,6 +10101,7 @@ async function loadPresentation(view, month) {
 }
 
 async function presRenderPage(n) {
+  if (presDeck) return presGo(n);
   if (!presPdfDoc) return;
   presPageNum = Math.max(1, Math.min(n, presPdfDoc.numPages));
   const page = await presPdfDoc.getPage(presPageNum);
@@ -10230,7 +10333,7 @@ function wire() {
   // Re-fit the current page to the stage's new size — on entering/exiting
   // fullscreen, and on any plain window resize while the tab is open.
   ['resize', 'fullscreenchange', 'webkitfullscreenchange'].forEach((evt) => {
-    window.addEventListener(evt, () => { if (presPdfDoc) presRenderPage(presPageNum); });
+    window.addEventListener(evt, () => { if (presDeck) presFit(); else if (presPdfDoc) presRenderPage(presPageNum); });
   });
   // Scoped to whichever presentation tab is open so arrow keys/space don't
   // hijack navigation elsewhere in the dashboard.

@@ -354,17 +354,19 @@ function createApp({ serveStatic = true } = {}) {
   // Served from presentation-docs/ rather than public/ so the PDF isn't
   // reachable by URL without such a session. Add one entry per new month's deck.
   const PRESENTATIONS = {
-    july: { label: 'July 2026', file: 'Sayakaya AI taskforce presentation.pdf', tab: 'presentation' },
-    september: { label: 'September 2026', file: 'AI Taskforce Sayakaya - September.pdf', tab: 'presentation' },
-    november: { label: 'November 2026', file: 'AI Taskforce Sayakaya - Business Support.pdf', tab: 'presentation' },
-    august: { label: 'August 2026', file: 'sayakaya-august-review-deck.pdf', tab: 'monthly-review' },
-    'review-september': { label: 'September 2026', file: 'sayakaya-september-review-deck.pdf', tab: 'monthly-review' },
-    'review-october': { label: 'October 2026', file: 'sayakaya-october-review-deck.pdf', tab: 'monthly-review' },
-    'ua-2026-11': { label: 'User Acquisition, November 2026', file: 'sayakaya-2026-11-user-acquisition-deck.pdf', tab: 'monthly-review' },
+    // `html` = the animated version (?format=html); the PDF stays as fallback.
+    july: { label: 'July 2026', file: 'Sayakaya AI taskforce presentation.pdf', html: 'ai-taskforce-july-2026.html', tab: 'presentation' },
+    september: { label: 'September 2026', file: 'AI Taskforce Sayakaya - September.pdf', html: 'ai-taskforce-september-2026.html', tab: 'presentation' },
+    november: { label: 'November 2026', file: 'AI Taskforce Sayakaya - Business Support.pdf', html: 'ai-taskforce-business-support-2026-11.html', tab: 'presentation' },
+    december: { label: 'December 2026', html: 'ai-taskforce-december-2026.html', tab: 'presentation' },
+    august: { label: 'August 2026', file: 'sayakaya-august-review-deck.pdf', html: 'design-deck/deck-print.html', tab: 'monthly-review' },
+    'review-september': { label: 'September 2026', file: 'sayakaya-september-review-deck.pdf', html: 'design-deck-september/deck-print.html', tab: 'monthly-review' },
+    'review-october': { label: 'October 2026', file: 'sayakaya-october-review-deck.pdf', html: 'design-deck-october/deck-print.html', tab: 'monthly-review' },
+    'ua-2026-11': { label: 'User Acquisition, November 2026', file: 'sayakaya-2026-11-user-acquisition-deck.pdf', html: 'design-deck-ua/deck-print.html', tab: 'monthly-review' },
   };
   // The daily refresh publishes later months as review-YYYY-MM with no entry above.
   const REVIEW_KEY = /^review-(\d{4}-(?:0[1-9]|1[0-2]))$/;
-  const presentationFor = (key) => PRESENTATIONS[key] || (REVIEW_KEY.test(key) && { tab: 'monthly-review', file: `sayakaya-${key.slice(7)}-review-deck.pdf` });
+  const presentationFor = (key) => PRESENTATIONS[key] || (REVIEW_KEY.test(key) && { tab: 'monthly-review', file: `sayakaya-${key.slice(7)}-review-deck.pdf`, html: `.draft-deck-${key.slice(7)}/deck-print.html` });
   app.get('/api/presentations', handler(async (req, res) => {
     if (!Auth.userCan(req.user, 'monthly-review')) return res.json({ decks: [] });
     const files = await fs.promises.readdir(path.join(__dirname, '..', 'presentation-docs'));
@@ -374,8 +376,12 @@ function createApp({ serveStatic = true } = {}) {
     const deck = presentationFor(req.params.month);
     if (!deck) return res.status(404).json({ error: 'No deck for that month.' });
     if (!Auth.userCan(req.user, deck.tab)) return res.status(403).json({ error: `You do not have access to this section (${deck.tab}).` });
-    const pdf = await fs.promises.readFile(path.join(__dirname, '..', 'presentation-docs', deck.file));
-    res.type('application/pdf').send(pdf);
+    const dir = path.join(__dirname, '..', 'presentation-docs');
+    if (req.query.format === 'html') {
+      if (!deck.html) return res.status(404).json({ error: 'No HTML version of that deck.' });
+      return res.type('html').send(await fs.promises.readFile(path.join(dir, deck.html)));
+    }
+    res.type('application/pdf').send(await fs.promises.readFile(path.join(dir, deck.file)));
   }));
 
   // Auth: change your own password

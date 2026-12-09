@@ -131,4 +131,8 @@ if [ "$NO_UPLOAD" -eq 0 ]; then
     200|201) echo "published: $OBJECT" ;;
     *) echo "upload failed: HTTP $code" >&2; exit 1 ;;
   esac
+  # The animated version: same deck, shown as slides by the dashboard. Best effort: the PDF above is the fallback.
+  curl -sS -o /dev/null -X POST "$SUPABASE_URL/storage/v1/object/${OBJECT%.pdf}.html" \
+    -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H "x-upsert: true" \
+    -H "Content-Type: text/html" --data-binary "@$DECK_DIR/deck-print.html" || echo "html upload failed (PDF is published)" >&2
 fi

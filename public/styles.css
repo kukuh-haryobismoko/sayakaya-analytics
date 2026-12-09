@@ -323,6 +323,8 @@ main { padding: 24px; max-width: 1280px; margin: 0 auto; width: 100%; }
 .presentation-stage:fullscreen,
 .presentation-stage:-webkit-full-screen { height: 100vh; border-radius: 0; }
 .presentation-stage canvas { max-width: 100%; max-height: 100%; }
+/* HTML deck: fixed 1280x720 iframe, scaled to fit by presFit() in app.js */
+.pres-frame { position: absolute; left: 50%; top: 50%; width: 1280px; height: 720px; border: 0; background: #fff; transform-origin: center; pointer-events: none; }
 .pres-nav {
   position: absolute; top: 50%; transform: translateY(-50%); z-index: 1;
   width: 40px; height: 40px; border-radius: 999px; border: 0; cursor: pointer;
