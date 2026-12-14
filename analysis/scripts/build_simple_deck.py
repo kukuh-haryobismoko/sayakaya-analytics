@@ -214,11 +214,11 @@ Menunggu approval BUKAN penyebab (median 8 menit).''')
 S_(f'''<span id="L3"></span>{head('Leak 3 · Investor → stays', 'The first month decides who stays')}<div class="split2"><div>{simple_bars([(('No active day' if a == '0' else f'{a} active day' + ('' if a == '1' else 's')), v, f'{n:,} investors') for a, v, n in act], hl={0: R, 1: R, 2: A, 3: T})}
 <p class="cap">Share who go silent for 90+ days, by active days in their first 30 days (investors with 120+ days of history, big accounts excluded)</p></div>
 <div class="side"><div class="big" data-step="1"><b>{f0(kr24)}%</b><span>of mature investors buy on 2 or more days</span></div>
-<div class="big" data-step="2"><b>Rp{aum['2026-11-23'] - aum[LAST]:.0f} bn</b><span>AUM drop from 23 Nov to 13 Dec ({aum['2026-11-23']:.1f}&nbsp;→&nbsp;{aum[LAST]:.1f})</span></div></div></div>''',
+<div class="big" data-step="2"><b>Rp{big_sell:.0f} bn</b><span>sold in 3 days (25, 26, 30 Nov). AUM {aum['2026-11-23']:.1f}&nbsp;→&nbsp;{aum[LAST]:.1f} bn by 13 Dec</span></div></div></div>''',
 f'''Pesan: investor yang aktif di bulan pertama jauh lebih jarang hilang. 0 hari aktif: {act[0][1]:.0f}% diam; 4+ hari: {act[3][1]:.0f}%.
 Basis: investor dengan >=120 hari riwayat (n={sum(a[2] for a in act):,}); "aktif" = hari ada transaksi di 30 hari sesudah beli pertama; "diam" = tidak ada transaksi >90 hari.
 62,3% = mature investor yang beli di >=2 hari berbeda ({mat['rep']:,} dari {mat['mature']:,}); ini baseline KR 2.4 (termasuk HNWI).
-AUM turun Rp{aum['2026-11-23'] - aum[LAST]:.1f} M dalam 3 minggu; tiga hari penarikan (25, 26, 30 Nov) total jual Rp{big_sell:.1f} M. Sudah dicek per akun (read-only, 6 Des): Rp59,2 M (99,5%) dari 7 akun HNWI (daftar 121 SID); 4 transaksi jual >= Rp1 M = Rp57,4 M. Turun juga bisa karena NAV.''')
+AUM (semua user, semua fund ACTIVE/UPDATE, fund USD dikali kurs; sama dengan kartu Platform AUM dashboard) {aum['2026-11-23']:.1f} M (23 Nov) ke {aum[LAST]:.1f} M (13 Des), selisih Rp{aum['2026-11-23'] - aum[LAST]:.1f} M karena pembelian baru (termasuk fund USD) menutup penjualan. Tiga hari penarikan (25, 26, 30 Nov) total jual Rp{big_sell:.1f} M. Sudah dicek per akun (read-only, 6 Des): Rp59,2 M (99,5%) dari 7 akun HNWI (daftar 121 SID); 4 transaksi jual >= Rp1 M = Rp57,4 M. Turun juga bisa karena NAV.''')
 
 S_(f'''<span id="L3b"></span>{head('Leak 3 · Root cause', f'Why {f0(lost3)}% of investors go quiet')}{tree(f'{f0(lost3)}% of investors<br>silent for 90+ days', [
  ('No habit in month one', 'Evidence', f'{act[0][1]:.0f}% go silent if they did nothing after the first buy; {act[3][1]:.0f}% with 4+ active days.', 'Fix: Day 3/7/21 nudges'),
@@ -251,8 +251,8 @@ Rata-rata Jan-Nov 2026 = Rp{avg_nf:.1f} M per bulan; hanya {pos_m} dari 11 bulan
 Goal baru: rata-rata di atas Rp{GOAL} M per bulan (sekitar Rp200 M tambahan AUM sampai akhir 2027). Dari {avg_nf:.0f} ke +{GOAL} butuh selisih {gap:.0f} M per bulan, jadi bukan cuma 'kurangi keluar' tapi juga tambah uang masuk dari klien baru (RM, B2B2C).
 Kalau goal baru tercapai hanya di akhir tahun, rata-rata setahun akan lebih rendah. Sebutkan 'rata-rata Jan-Des 2027' dan minta tim konfirmasi.
 Kerangka: tujuan utama Product & Tech = user menahan AUM selama mungkin, karena makin lama AUM tinggal makin besar fee. KR 2.4 (beli di >=2 hari) hanya proxy kebiasaan.
-Hari ini: AUM turun ke Rp{aum[LAST]:.1f} M (13 Des). Netflow 1-13 Des +{nf['2026-12']['hnwi'] + nf['2026-12']['other']:.0f} M (sebagian besar 1 hari).
-Catatan definisi: dashboard (aumHistory di server/queries.js) menaruh transaksi di completed_at + 1 hari; deck ini pakai created_at. Versi dashboard: rata-rata Jan-Nov = -23 M/bulan dan 3 dari 11 bulan positif (deck: -31 M, 4 dari 11). Selisih terbesar: Jan, Jul, Agu. Samakan definisi sebelum baseline dibekukan.''')
+Hari ini: AUM Rp{aum[LAST]:.1f} M (13 Des). Netflow 1-13 Des +{nf['2026-12']['hnwi'] + nf['2026-12']['other']:.0f} M (sebagian besar 1 hari).
+Catatan definisi: dashboard (aumHistory di server/queries.js) menaruh transaksi di completed_at + 1 hari; deck ini pakai created_at. Netflow fund USD dikonversi dengan kurs harian. Versi dashboard sebelumnya: rata-rata Jan-Nov = -23 M/bulan dan 3 dari 11 bulan positif (belum dihitung ulang dengan kurs; deck: {avg_nf:.0f} M, {pos_m} dari 11). Samakan definisi sebelum baseline dibekukan.''')
 
 kr1 = kr_card('KR 2.1', 'Average monthly netflow above Rp17&nbsp;bn', f'{avg_nf:+.0f} bn', '&gt;+17 bn', f'+{gap:.0f} bn', 'Dec 2027', 'Leak 3', ['RM watch-list for big accounts <em>(new)</em>', 'Auto debit: Mandiri and BNI (Q1), BCA (Q2)', 'New money: 8 RMs and B2B2C partners (Raker)'], 1)
 kr2 = kr_card('KR 2.2', '25% of approved users buy within 7 days', '10.6%', '25%', '+14.4 pp', 'Dec 2027', 'Leak 2', ['Post-approval CRM trigger + first-investment message', 'Bonus paid only after a real first buy <em>(new)</em>', 'Virtual accounts + QRIS via new payment gateway'], 2)
@@ -273,12 +273,12 @@ S_(f'''{head('Recommendations', 'Three moves, each with an owner and a date')}<d
 <div class="row" data-step="1"><div class="lk" style="border-color:{R}">1 · Hold big accounts<small>RM watch-list, ~90 big accounts</small></div><div class="ar">→</div><div class="kk">KR 2.1<small>Big-account netflow ≥ 0</small></div><div class="ar">→</div><div class="ii">Head of Sales · Jan 2027<small>Pass if big-account netflow stops being negative</small></div></div>
 <div class="row" data-step="2"><div class="lk" style="border-color:{R}">2 · Make repeat buying automatic<small>Auto debit + lifecycle emails</small></div><div class="ar">→</div><div class="kk">KR 2.1 + 2.4<small>Repeat rate {f0(kr24)}% → 68%</small></div><div class="ar">→</div><div class="ii">Product &amp; Tech · Q1–Q2 2027<small>Pass if repeat rate hits 68.3%</small></div></div>
 <div class="row" data-step="3"><div class="lk" style="border-color:{R}">3 · Turn approvals into first buys<small>CRM trigger + bonus after first buy</small></div><div class="ar">→</div><div class="kk">KR 2.2<small>First buy ≤7 days 10.6% → 25%</small></div><div class="ar">→</div><div class="ii">Product &amp; Tech + Marketing · 2027<small>Pass if first-buy rate hits 25%</small></div></div></div>
-<div class="ask" data-step="4"><b>To decide</b> One baseline definition for KR 2.1 (−31 or −23 bn) · Average of 2027 or December only · Confirm owners</div>''',
+<div class="ask" data-step="4"><b>To decide</b> One baseline definition for KR 2.1 (−28 or −23 bn) · Average of 2027 or December only · Confirm owners</div>''',
 '''Penutup. Tiga rekomendasi, masing-masing satu KR, satu owner, satu tanggal. Sengaja tidak lebih dari tiga.
 1) RM watch-list: ~90 akun besar pegang 77% AUM dan ~89% uang keluar. Owner Head of Sales (di Raker dia pemilik RM scorecard); tim analytics menyuplai daftar dan alert. Mulai bersamaan RM pilot Januari. Pass kalau netflow akun besar tidak lagi negatif tiap bulan.
 2) Auto debit (Raker: Mandiri dan BNI Q1, BCA Q2) + lifecycle email. Owner Product & Tech. Ukuran: repeat rate dari 62,3% ke 68,3% dan share user dengan auto debit.
 3) CRM trigger pasca-approval + bonus cair setelah beli asli. Owner Product & Tech bersama Marketing; di Raker Marketing punya alur push 45/60/90 hari untuk user idle.
-Tiga keputusan yang diminta: (1) baseline KR 2.1 pakai -31 (created_at) atau -23 (dashboard); (2) rata-rata setahun 2027 atau hanya Desember; (3) konfirmasi owner. Owner Product & Tech adalah usulan, Raker tidak menyebut owner untuk inisiatif produk.
+Tiga keputusan yang diminta: (1) baseline KR 2.1 pakai -28 (created_at) atau -23 (dashboard); (2) rata-rata setahun 2027 atau hanya Desember; (3) konfirmasi owner. Owner Product & Tech adalah usulan, Raker tidak menyebut owner untuk inisiatif produk.
 Kalau waktu mepet, cukup slide 2, 3, dan ini.''')
 
 if __name__ == '__main__':

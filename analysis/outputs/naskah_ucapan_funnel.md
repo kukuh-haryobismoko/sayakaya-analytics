@@ -27,26 +27,26 @@ Baca apa adanya. Klik pelan, satu klik satu kalimat.
 "Penyebabnya: pendaftar baru dari Oktober-November kurang siap beli. Bonus tidak berubah jadi pembelian asli. Dan setelah disetujui belum ada ajakan beli pertama, hanya notifikasi. Satu lagi masih dugaan: bayar terlalu ribet. Itu belum kita ukur."
 
 ## 9. Bulan pertama
-"Bulan pertama menentukan. Investor yang tidak aktif sama sekali di 30 hari pertama, 91% diam. Yang aktif 4 hari atau lebih, 74%. Dan hanya 62% investor yang beli di dua hari berbeda atau lebih. Sementara itu AUM turun sekitar Rp60 miliar sejak 23 November, dari 243,6 jadi 183,7."
+"Bulan pertama menentukan. Investor yang tidak aktif sama sekali di 30 hari pertama, 91% diam. Yang aktif 4 hari atau lebih, 74%. Dan hanya 62% investor yang beli di dua hari berbeda atau lebih. Sementara itu, tiga hari di akhir November investor menarik sekitar Rp60 miliar. AUM sempat turun, lalu pulih karena ada pembelian baru: sekarang Rp242 miliar, dibanding Rp247 miliar pada 23 November."
 
 ## 10. Akar Leak 3
 "Penyebabnya: tidak ada kebiasaan di bulan pertama, banyak yang beli sekali saja, dan uang keluar didominasi segelintir akun besar. Sekitar 90 akun besar pegang 77% AUM. Tiga hari di akhir November saja jual Rp60 miliar. Jadi menahan akun besar penting."
 
 ## 11. Objective dan KR 2.1
-"Sekarang targetnya. Objective 2: bikin mudah mulai dan terus berinvestasi. Goalnya sekitar Rp200 miliar tambahan AUM sampai Desember 2027. KR 2.1: rata-rata netflow lebih dari Rp17 miliar per bulan. Sekarang rata-ratanya minus Rp31 miliar per bulan, dan hanya 4 dari 11 bulan positif. Jadi gap kita Rp48 miliar per bulan."
+"Sekarang targetnya. Objective 2: bikin mudah mulai dan terus berinvestasi. Goalnya sekitar Rp200 miliar tambahan AUM sampai Desember 2027. KR 2.1: rata-rata netflow lebih dari Rp17 miliar per bulan. Sekarang rata-ratanya minus Rp28 miliar per bulan, dan hanya 5 dari 11 bulan positif. Jadi gap kita Rp45 miliar per bulan."
 
 ## 12. Netflow bulanan
-"Ini netflow per bulan: uang masuk dikurangi uang keluar. Garis putus-putus adalah goal, plus 17. Hampir semua bulan di bawahnya. Arah netflow ditentukan akun besar. Desember baru 13 hari dan plus 4 miliar, setelah ada penarikan Rp31,6 miliar di tanggal 8."
+"Ini netflow per bulan: uang masuk dikurangi uang keluar. Garis putus-putus adalah goal, plus 17. Hampir semua bulan di bawahnya. Arah netflow ditentukan akun besar. Desember baru 13 hari dan plus 24 miliar, setelah ada penarikan Rp31,6 miliar di tanggal 8."
 
 ## 13. KR 2.1 dan 2.2
-"KR 2.1 dari minus 31 ke plus 17. Inisiatif: daftar pantau akun besar untuk RM, auto debit Mandiri dan BNI kuartal satu, BCA kuartal dua, dan uang baru dari RM dan B2B2C. KR 2.2: yang beli dalam 7 hari dari 10,6% ke 25%. Inisiatif: pesan otomatis setelah disetujui, bonus cair setelah beli asli, dan virtual account serta QRIS."
+"KR 2.1 dari minus 28 ke plus 17. Inisiatif: daftar pantau akun besar untuk RM, auto debit Mandiri dan BNI kuartal satu, BCA kuartal dua, dan uang baru dari RM dan B2B2C. KR 2.2: yang beli dalam 7 hari dari 10,6% ke 25%. Inisiatif: pesan otomatis setelah disetujui, bonus cair setelah beli asli, dan virtual account serta QRIS."
 
 ## 14. KR 2.3 dan 2.4
 "KR 2.3: yang mulai KYC lalu kirim, dari 79,2% ke 87%. Inisiatif: KYC lebih mudah, cek rekening dan foto, antrean keputusan dengan tenggat. KR 2.4: yang beli di dua hari atau lebih, dari 61,8% ke 68,3%. Inisiatif: pengingat beli ulang, auto debit, dan email lifecycle. Tanda 'new' berarti usulan baru dari analisis ini, belum ada di Raker."
 
 ## 15. Rekomendasi
-"Tiga langkah. Satu: pantau sekitar 90 akun besar, pemilik Head of Sales, mulai Januari. Dua: buat beli ulang otomatis, auto debit dan email lifecycle, pemilik Product dan Tech. Tiga: ubah approval jadi pembelian pertama, pesan setelah disetujui dan bonus setelah beli asli. Saya butuh tiga keputusan hari ini: pakai angka dasar minus 31 atau minus 23; target rata-rata setahun 2027 atau hanya Desember; dan konfirmasi pemilik tiap langkah. Terima kasih."
+"Tiga langkah. Satu: pantau sekitar 90 akun besar, pemilik Head of Sales, mulai Januari. Dua: buat beli ulang otomatis, auto debit dan email lifecycle, pemilik Product dan Tech. Tiga: ubah approval jadi pembelian pertama, pesan setelah disetujui dan bonus setelah beli asli. Saya butuh tiga keputusan hari ini: pakai angka dasar minus 28 atau minus 23; target rata-rata setahun 2027 atau hanya Desember; dan konfirmasi pemilik tiap langkah. Terima kasih."
 
 ---
-Kalau ditanya "kenapa minus 31 vs minus 23": beda tanggal transaksi. Deck pakai tanggal buat, dashboard pakai tanggal selesai plus satu hari.
+Kalau ditanya "kenapa minus 28 vs minus 23": beda tanggal transaksi. Deck pakai tanggal buat, dashboard pakai tanggal selesai plus satu hari.
 Kalau waktu mepet: slide 2, 3, 11, 15.
