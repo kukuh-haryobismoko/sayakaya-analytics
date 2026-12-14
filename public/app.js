@@ -9995,11 +9995,36 @@ function loadReviewMonths() {
 const DECK_CSS = `html,body{margin:0;width:1280px;height:720px;overflow:hidden;background:#fff}
 .slide{position:absolute!important;left:0!important;top:0!important;margin:0!important;visibility:hidden}
 .slide.on{visibility:visible}
-.slide.on{animation:dk-fade .4s both}
-.slide.on .a{animation:dk-in .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
+html:not(.own) .slide.on{animation:dk-fade .4s both}
+html:not(.own) .slide.on .a{animation:dk-in .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0)*85ms + 120ms)}
 @keyframes dk-fade{from{opacity:0}to{opacity:1}}
 @keyframes dk-in{from{opacity:0;translate:0 26px}to{opacity:1;translate:0 0}}
 @media (prefers-reduced-motion:reduce){.slide.on,.slide.on .a{animation:none!important}}`;
+// Decks that bring their own motion (data-step reveals, dot fills) keep it: we skip the generic
+// entrance and replay their step logic here, since scripts cannot run inside the frame.
+const deckSteps = (sl) => [...sl.querySelectorAll('[data-step]')].sort((a, b) => a.dataset.step - b.dataset.step);
+function deckCountUp(el) {
+  const m = /^([^\d+-]*)([+-]?)([\d,]+(?:\.\d+)?)(.*)$/.exec(el.textContent);
+  if (!m || el.dataset.done || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  el.dataset.done = 1;
+  const dec = (m[3].split('.')[1] || '').length, to = parseFloat(m[3].replace(/,/g, '')), t0 = performance.now(), end = el.textContent;
+  const f = (n) => { const p = Math.min(1, (n - t0) / 900); el.textContent = p >= 1 ? end : m[1] + m[2] + (to * (1 - (1 - p) ** 3)).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[4]; if (p < 1) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+function deckApply(d) {
+  const sl = d.slides[presPageNum - 1];
+  deckSteps(sl).forEach((e) => {
+    const h = +e.dataset.step > d.k;
+    e.classList.toggle('hide', h);
+    if (!h) e.querySelectorAll('.big b,.stp b,.now b').forEach(deckCountUp);
+  });
+  sl.querySelectorAll('.hv').forEach(deckCountUp);
+  const dots = sl.querySelector('.dots[data-maxstep]');
+  if (dots) dots.querySelectorAll('.dot').forEach((x, j) => {
+    const c = Math.min(+x.dataset.s, d.k);
+    if (+x.dataset.c !== c) { x.style.transitionDelay = (+x.dataset.s >= d.k ? j * 14 : 0) + 'ms'; x.dataset.c = c; }
+  });
+}
 async function fetchDeckHtml(month) {
   if (!(month in presHtmlCache)) {
     const res = await fetch(`${API_BASE}/api/presentations/${month}?format=html`, { headers: authHeaders() });
@@ -10037,8 +10062,11 @@ function presShowHtml(view, month, html) {
     frame.onload = () => {
       const doc = frame.contentDocument;
       const slides = [...doc.querySelectorAll('.slide')].filter((x) => !x.parentElement.closest('.slide'));
-      slides.forEach((sl) => deckUnits(sl, frame.contentWindow).forEach((u, i) => { u.classList.add('a'); u.style.setProperty('--i', i); }));
-      presDeck = presDecks[month] = { frame, slides, view, token: 0 };
+      const own = !!doc.querySelector('[data-step]');
+      if (own) doc.documentElement.classList.add('own');
+      else slides.forEach((sl) => deckUnits(sl, frame.contentWindow).forEach((u, i) => { u.classList.add('a'); u.style.setProperty('--i', i); }));
+      presDeck = presDecks[month] = { frame, slides, view, token: 0, own, k: 0 };
+      if (own) doc.addEventListener('click', (e) => { const g = e.target.closest('[data-goto]'); const t = g && doc.getElementById(g.dataset.goto); if (t) presGo(slides.indexOf(t.closest('.slide')) + 1); });
       resolve();
     };
     frame.srcdoc = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `<style>${DECK_CSS}</style></head>`) : `<style>${DECK_CSS}</style>${html}`;
@@ -10050,13 +10078,15 @@ function presFit() {
   const k = Math.min(stage.clientWidth / 1280, stage.clientHeight / 720);
   presDeck.frame.style.transform = `translate(-50%,-50%) scale(${k})`;
 }
-function presGo(n) {
+function presGo(n, back) {
   const d = presDeck;
   presPageNum = Math.max(1, Math.min(n, d.slides.length));
   d.slides.forEach((sl, i) => sl.classList.toggle('on', i === presPageNum - 1));
   $(PRES_VIEWS[d.view].counter).textContent = `${presPageNum} / ${d.slides.length}`;
   $(PRES_VIEWS[d.view].stage).style.setProperty('--pg', presPageNum / d.slides.length);
   presFit();
+  d.frame.contentDocument.body.classList.toggle('back', !!back);
+  if (d.own) { d.k = back ? deckSteps(d.slides[presPageNum - 1]).length : 0; deckApply(d); return; }
   presCountUp(d.slides[presPageNum - 1], ++d.token);
 }
 // Big plain numbers ("1.9×", "−70%", "3,793") count up from 0 when their slide opens.
@@ -10134,8 +10164,17 @@ async function presRenderPage(n) {
   $(cfg.counter).textContent = `${presPageNum} / ${presPdfDoc.numPages}`;
   stage.style.setProperty('--pg', presPageNum / presPdfDoc.numPages);
 }
-function presNext() { presRenderPage(presPageNum + 1); }
-function presPrev() { presRenderPage(presPageNum - 1); }
+function presNext() {
+  const d = presDeck;
+  if (d && d.own && d.k < deckSteps(d.slides[presPageNum - 1]).length) { d.k++; deckApply(d); return; }
+  presRenderPage(presPageNum + 1);
+}
+function presPrev() {
+  const d = presDeck;
+  if (d && d.own && d.k > 0) { d.k--; deckApply(d); return; }
+  if (d && d.own && presPageNum > 1) { presGo(presPageNum - 1, true); return; }
+  presRenderPage(presPageNum - 1);
+}
 
 // Called once after login/session-restore: hides nav links + the Admin group
 // the current user isn't allowed to see, and lands on the first tab they can
