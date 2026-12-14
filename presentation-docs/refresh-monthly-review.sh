@@ -65,6 +65,8 @@ for arg in "$@"; do
   esac
 done
 
+# cron/launchd start with a bare PATH: node lives in Homebrew
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 export GOOGLE_APPLICATION_CREDENTIALS="${GOOGLE_APPLICATION_CREDENTIALS:-$ROOT/service-account.json}"
 [ -f "$GOOGLE_APPLICATION_CREDENTIALS" ] || { echo "missing BigQuery key: $GOOGLE_APPLICATION_CREDENTIALS" >&2; exit 1; }
