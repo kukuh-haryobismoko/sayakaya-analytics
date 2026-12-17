@@ -1,6 +1,6 @@
 # Dokumentasi Sayakaya Analytics
 
-> File ini dibuat otomatis oleh `scripts/generate-docs.js` setiap kali `npm run docs` atau `npm run deploy:all` dijalankan. Jangan mengedit file ini langsung: ubah kodenya, teks di `docs/content.js`, atau teks tab Documentation di aplikasi, lalu jalankan ulang. Isi ini sesuai kode pada commit `4f0abb6 (2026-12-14)`.
+> File ini dibuat otomatis oleh `scripts/generate-docs.js` setiap kali `npm run docs` atau `npm run deploy:all` dijalankan. Jangan mengedit file ini langsung: ubah kodenya, teks di `docs/content.js`, atau teks tab Documentation di aplikasi, lalu jalankan ulang. Isi ini sesuai kode pada commit `9954d18 (2026-12-17)`.
 
 ## Cara membaca dokumen ini
 
@@ -33,7 +33,7 @@ Yang bisa dilakukan, secara garis besar:
 - **Marketing dan produk**: atribusi iklan, program referral, push notification, kesehatan aplikasi, dan perilaku pengguna di aplikasi yang dicocokkan dengan database (siapa membeli, di mana orang berhenti, fitur apa yang dipakai).
 - **Alat bantu**: bertanya dalam bahasa biasa (Ask), menjelajah tabel mentah, dan menulis query SQL sendiri (read-only).
 
-Akses diatur per orang: admin (superuser) memilih tab mana yang boleh dibuka setiap akun. Saat ini ada 55 tab dalam 8 grup.
+Akses diatur per orang: admin (superuser) memilih tab mana yang boleh dibuka setiap akun. Saat ini ada 56 tab dalam 8 grup.
 
 ## 2. Istilah penting
 
@@ -99,6 +99,7 @@ Urutan dan pengelompokan mengikuti sidebar aplikasi. Klik nama tab untuk penjela
 |---|---|
 | [Users transactions](#tab-users-tx) | Telusuri transaksi investor mana pun lewat SID, email, nama, nama produk, atau kode promo, atau lihat semua transaksi satu periode tanpa filter investor. Panel ringkasan di atas tabel menjumlahkan subscription, redemption, dan net flow per hari, minggu, atau bulan. |
 | [SInvest transactions](#tab-sinvest-tx) | Browse mentah feed KSEI/SInvest, per baris, bisa difilter dan di-export. |
+| [SPT (tax summary)](#tab-spt) | (belum ada ringkasan) |
 | [Remisier transactions](#tab-remisier-tx) | Detail transaksi di balik angka remisier. |
 | [Reconciliation](#tab-reconciliation) | Cek harian apakah angka ledger aplikasi sama dengan feed kustodian. |
 | [Send e-statement & portfolio](#tab-send-statement) | Kirim email portfolio, e-statement transaksi bulanan, atau keduanya ke satu investor atau batch. Dulu bernama Send statement. |
@@ -954,6 +955,17 @@ Setiap tab berisi: **Untuk apa** (ringkas), **Penjelasan sederhana** (sama denga
   - Endpoint: `GET /api/sinvest-transactions`
   - Fungsi query (`server/queries.js`): `sinvestTransactions`
   - Tabel BigQuery yang disentuh: `sinvest.trx_history`
+
+<a id="tab-spt"></a>
+#### SPT (tax summary)
+
+- **Untuk apa**: _(belum ada ringkasan di docs/content.js)_
+- **Data yang dibaca**: _(belum diisi)_
+- **Cara hitung**: _(belum diisi)_
+- **Detail teknis** (otomatis dari kode):
+  - Id tab untuk hak akses: `spt`
+  - Endpoint: `GET /api/spt`, `GET /api/spt/pdf`
+  - Tabel Supabase: `dashboard_audit_log`
 
 <a id="tab-remisier-tx"></a>
 #### Remisier transactions
@@ -1849,6 +1861,8 @@ Endpoint yang tidak terikat pada satu tab: login dan akun, admin, ekspor, jadwal
 
 Bagian berikut belum lengkap saat dokumen ini dibuat:
 
+- Tab "SPT (tax summary)" (spt) belum punya entri di docs/content.js TABS.
+- Tab "SPT (tax summary)" (spt) tidak punya entri di tab Documentation.
 - Tab "Custom email" (custom-email) belum punya entri di docs/content.js TABS.
 - Tab "Custom email" (custom-email) tidak punya entri di tab Documentation.
 - Tabel Supabase "bq_alert_state" belum punya deskripsi di docs/content.js SUPABASE_TABLES.
