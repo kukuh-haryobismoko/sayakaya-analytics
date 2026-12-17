@@ -9803,7 +9803,7 @@ async function searchSpt() {
     if (!rows.length) { $('#sptResults').innerHTML = `<div class="empty">${t('msg_no_matching_investor')}</div>`; return; }
     $('#sptResults').innerHTML = `<table><thead><tr><th>SID</th><th>Name</th><th>Email</th></tr></thead><tbody>${rows.map((r) => `<tr class="spt-row" tabindex="0" role="button" data-sid="${escapeHtml(val(r.sid) || '')}" data-name="${escapeHtml(val(r.name) || '')}" style="cursor:pointer"><td>${escapeHtml(val(r.sid) || 'n/a')}</td><td>${escapeHtml(val(r.name) || 'n/a')}</td><td>${escapeHtml(val(r.email) || 'n/a')}</td></tr>`).join('')}</tbody></table>`;
     $$('#sptResults .spt-row').forEach((tr) => {
-      const pick = () => { sptPick = tr.dataset.sid; $('#sptPicked').textContent = `${tr.dataset.name} · SID ${sptPick}`; $('#sptResults').innerHTML = ''; runSpt(); };
+      const pick = () => { sptPick = tr.dataset.sid; $('#sptPicked').textContent = `${tr.dataset.name} · SID ${sptPick}`; $('#sptResults').innerHTML = ''; $('#sptYear').focus(); };
       tr.addEventListener('click', pick);
       tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
     });
