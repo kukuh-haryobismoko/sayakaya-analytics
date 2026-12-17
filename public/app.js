@@ -9810,13 +9810,13 @@ async function searchSpt() {
   } catch (e) { $('#sptResults').innerHTML = `<div class="empty error" role="alert">${escapeHtml(e.message)}</div>`; }
 }
 async function runSpt() {
-  const sid = (sptPick || $('#sptSid').value).trim(), year = Number($('#sptYear').value), q = `sid=${encodeURIComponent(sid)}&year=${year}`;
+  const sid = (sptPick || $('#sptSid').value).trim(), year = Number($('#sptYear').value), q = `sid=${encodeURIComponent(sid)}&year=${year}&src=${$('#sptSrc').value}`;
   const chk = $('#sptCheck'), frame = $('#sptFrame');
   chk.textContent = '…'; $('#sptDl').disabled = true;
   try {
     const { report: r, check } = await (await sptFetch(`/api/spt?${q}`)).json();
     chk.textContent = check
-      ? `Summary: database (portfolio_fix ${check.date}) cost ${idrFull(check.fixCost)} · SInvest ${idrFull(check.calcCost)} · difference ${idrFull(check.calcCost - check.fixCost)} (${check.diffPct > 0 ? '+' : ''}${check.diffPct}%). The PDF uses SInvest only.`
+      ? `Summary: database (portfolio_fix ${check.date}) cost ${idrFull(check.fixCost)} · ${$('#sptSrc').selectedOptions[0].text} ${idrFull(check.calcCost)} · difference ${idrFull(check.calcCost - check.fixCost)} (${check.diffPct > 0 ? '+' : ''}${check.diffPct}%). The PDF uses the selected source only.`
       : 'No portfolio_fix snapshot to compare.';
     const blob = await (await sptFetch(`/api/spt/pdf?${q}`)).blob();
     if (sptUrl) URL.revokeObjectURL(sptUrl);

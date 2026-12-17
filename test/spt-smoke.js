@@ -16,3 +16,8 @@ PDF.sptReport({ sid: 'IDD1', year: 2024, name: 'Test', ...r }).then((b) => {
   assert.strictEqual(b.subarray(0, 4).toString(), '%PDF');
   console.log('spt smoke ok');
 });
+
+// Backoffice source: same query contract, reads main.transactions by users.sid_code.
+const db = Q.sptLedger('IDD1', 'db');
+assert(db.sql.includes('main.transactions') && db.sql.includes('us.sid_code = @sid') && db.params.sid === 'IDD1');
+assert(Q.sptLedger('IDD1').sql.includes('sinvest.trx_history'));

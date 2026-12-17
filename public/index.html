@@ -2053,6 +2053,7 @@ The exact number of people shows below once you pick a group, and again before y
         <div class="controls">
           <input id="sptSid" type="text" autocomplete="off" data-i18n-placeholder="spt_search_ph" placeholder="Name, email or SID" />
           <button id="sptSearch" class="btn-ghost" data-i18n="common_search">Search</button>
+          <label>Source <select id="sptSrc"><option value="sinvest">SInvest transactions</option><option value="db">Backoffice DB transactions</option></select></label>
           <label><span data-i18n="spt_year">Year</span> <input type="number" id="sptYear" min="2000" style="max-width:90px" /></label>
           <button id="sptRun" class="btn-primary" data-i18n="spt_preview">Preview</button>
           <button id="sptDl" class="btn-ghost" data-i18n="spt_download" disabled>Download PDF</button>
@@ -4413,9 +4414,9 @@ ORDER BY n DESC"></textarea>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <div id="navTooltip" class="nav-tooltip"></div>
-  <script src="i18n.js?v=20261217c"></script>
+  <script src="i18n.js?v=20261217d"></script>
   <script src="booth-event-config.js"></script>
   <script src="hnwi-bonus-config.js"></script>
-  <script src="app.js?v=20261217c"></script>
+  <script src="app.js?v=20261217d"></script>
 </body>
 </html>

@@ -4494,8 +4494,17 @@ export const remisierUsers = (field: string, code: string): Query => ({
 
 // SPT (annual tax summary) from the custodian feed. Every transaction of the SID goes to sptCompute, which replays
 // average cost per fund. portfolio_fix has no history for past years, so it only validates the latest snapshot.
-export const sptLedger = (sid: string): Query => ({
-  sql: `SELECT Transaction_Date AS d, Transaction_Type AS t, Fund_Code AS fund, Investor_Fund_Unit_A_C_Name AS name,
+export const sptLedger = (sid: string, src = 'sinvest'): Query => ({
+  // src 'db': backoffice main.transactions mapped to the SInvest type codes (unit_adjustment units are subtracted, as in userAumHistoryFromTx).
+  sql: src === 'db' ? `SELECT FORMAT_DATE('%Y%m%d', DATE(COALESCE(x.completed_at, x.created_at), 'Asia/Jakarta')) AS d,
+      CASE LOWER(x.type) WHEN 'buy' THEN '1' WHEN 'sell' THEN '2' WHEN 'switch_in' THEN '3' WHEN 'switch_out' THEN '4' WHEN 'reinvestment' THEN '5'
+        WHEN 'liquidation' THEN '6' WHEN 'transfer_in' THEN '7' WHEN 'transfer_out' THEN '8' ELSE '9' END AS t,
+      CAST(x.fund_id AS STRING) AS fund, up.name AS name,
+      IF(LOWER(x.type) = 'unit_adjustment', -1, 1) * CAST(x.unit AS FLOAT64) AS u, CAST(COALESCE(NULLIF(x.final_amount, 0), x.amount) AS FLOAT64) AS n
+    FROM ${TX} x JOIN ${USERS} us ON us.id = x.user_id LEFT JOIN ${USER_PROFILES} up ON up.user_id = us.id
+    WHERE us.sid_code = @sid AND x.status IN ('completed', 'verified', 'verified_by_operational', 'completed_payment')
+      AND LOWER(x.type) IN ('buy', 'sell', 'switch_in', 'switch_out', 'reinvestment', 'liquidation', 'transfer_in', 'transfer_out', 'unit_adjustment')`
+    : `SELECT Transaction_Date AS d, Transaction_Type AS t, Fund_Code AS fund, Investor_Fund_Unit_A_C_Name AS name,
       SAFE_CAST(Number_of_Units AS FLOAT64) AS u, SAFE_CAST(Net_Transaction_Amount AS FLOAT64) AS n
     FROM ${SINVEST} WHERE SID = @sid`,
   params: { sid },

@@ -1019,26 +1019,27 @@ on('GET', '/api/portfolio-sinvest', requireTab('portfolio-sinvest', async (_req,
 }));
 
 // SPT: yearly tax summary from the custodian feed; portfolio_fix only validates the latest snapshot.
-async function sptData(sid: string, year: number) {
+async function sptData(sid: string, year: number, srcIn?: string) {
   if (!/^[A-Za-z0-9]{3,30}$/.test(sid) || !(year >= 2000 && year <= new Date().getFullYear())) return null;
-  const l = Q.sptLedger(sid), f = Q.sptFix(sid);
+  const src = srcIn === 'db' ? 'db' : 'sinvest';
+  const l = Q.sptLedger(sid, src), f = Q.sptFix(sid);
   const [rows, fix] = await Promise.all([runQuery(l.sql, l.params), runQuery(f.sql, f.params)]);
   const cutoff = fix[0] ? new Date(Date.parse(String(fix[0].d)) - 864e5).toISOString().slice(0, 10).replace(/-/g, '') : undefined;
   const r = Q.sptCompute(rows, year, cutoff);
   const fc = fix[0] ? Number(fix[0].cost) : 0;
   const check = fix[0] && { date: fix[0].d, fixCost: fc, calcCost: r.cutCost, diffPct: fc ? Math.round(((r.cutCost as number) - fc) / fc * 1e4) / 100 : null };
-  return { sid, rows: rows.length, report: r, check };
+  return { sid, src, rows: rows.length, report: r, check };
 }
 on('GET', '/api/spt', requireTab('spt', async (_req, _params, url, user) => {
-  const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')));
+  const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')), qp(url, 'src') || undefined);
   if (!d) return json({ error: 'Valid SID and year are required.' }, 400);
-  if (!d.rows) return json({ error: 'No SInvest transactions for this SID.' }, 404);
+  if (!d.rows) return json({ error: `No ${d.src === 'db' ? 'backoffice' : 'SInvest'} transactions for this SID.` }, 404);
   await A.logEvent(user!.id, user!.username, 'view_spt', `SID ${d.sid} ${d.report.year}`);
   return json(d);
 }));
 on('GET', '/api/spt/pdf', requireTab('spt', async (_req, _params, url) => {
-  const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')));
-  if (!d || !d.rows) return json({ error: d ? 'No SInvest transactions for this SID.' : 'Valid SID and year are required.' }, d ? 404 : 400);
+  const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')), qp(url, 'src') || undefined);
+  if (!d || !d.rows) return json({ error: d ? `No ${d.src === 'db' ? 'backoffice' : 'SInvest'} transactions for this SID.` : 'Valid SID and year are required.' }, d ? 404 : 400);
   const buf = await sptReport({ sid: d.sid, ...d.report } as Parameters<typeof sptReport>[0]);
   return new Response(new Uint8Array(buf), { headers: { 'content-type': 'application/pdf' } });
 }));
