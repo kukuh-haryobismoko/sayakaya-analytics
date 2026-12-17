@@ -1028,7 +1028,7 @@ async function sptData(sid: string, year: number, srcIn?: string) {
   const r = Q.sptCompute(rows, year, cutoff);
   const fc = fix[0] ? Number(fix[0].cost) : 0;
   const check = fix[0] && { date: fix[0].d, fixCost: fc, calcCost: r.cutCost, diffPct: fc ? Math.round(((r.cutCost as number) - fc) / fc * 1e4) / 100 : null };
-  return { sid, src, rows: rows.length, report: r, check };
+  return { sid, src, rows: rows.length, last: rows.reduce((m: string, x) => (String(x.d) > m ? String(x.d) : m), ''), report: r, check };
 }
 on('GET', '/api/spt', requireTab('spt', async (_req, _params, url, user) => {
   const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')), qp(url, 'src') || undefined);

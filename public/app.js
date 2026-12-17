@@ -9814,9 +9814,9 @@ async function runSpt() {
   const chk = $('#sptCheck'), frame = $('#sptFrame');
   chk.textContent = '…'; $('#sptDl').disabled = true;
   try {
-    const { report: r, check } = await (await sptFetch(`/api/spt?${q}`)).json();
+    const { report: r, check, last } = await (await sptFetch(`/api/spt?${q}`)).json();
     chk.textContent = check
-      ? `Summary: database (portfolio_fix ${check.date}) cost ${idrFull(check.fixCost)} · ${$('#sptSrc').selectedOptions[0].text} ${idrFull(check.calcCost)} · difference ${idrFull(check.calcCost - check.fixCost)} (${check.diffPct > 0 ? '+' : ''}${check.diffPct}%). The PDF uses the selected source only.`
+      ? `Cross-check of the cost of current holdings (not the report year): portfolio_fix ${check.date} = ${idrFull(check.fixCost)}, ${$('#sptSrc').selectedOptions[0].text} = ${idrFull(check.calcCost)}, gap ${idrFull(check.calcCost - check.fixCost)} (${check.diffPct > 0 ? '+' : ''}${check.diffPct}%). Latest transaction in this source: ${last ? `${last.slice(0, 4)}-${last.slice(4, 6)}-${last.slice(6)}` : 'none'}. A gap means transactions newer than that are missing from this source. The PDF uses only the selected source.`
       : 'No portfolio_fix snapshot to compare.';
     const blob = await (await sptFetch(`/api/spt/pdf?${q}`)).blob();
     if (sptUrl) URL.revokeObjectURL(sptUrl);

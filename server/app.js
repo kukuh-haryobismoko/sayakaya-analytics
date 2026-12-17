@@ -906,7 +906,7 @@ function createApp({ serveStatic = true } = {}) {
     const cutoff = fix[0] && new Date(Date.parse(fix[0].d) - 864e5).toISOString().slice(0, 10).replace(/-/g, '');
     const r = Q.sptCompute(rows, year, cutoff);
     const check = fix[0] && { date: fix[0].d, fixCost: fix[0].cost, calcCost: r.cutCost, diffPct: fix[0].cost ? Math.round((r.cutCost - fix[0].cost) / fix[0].cost * 1e4) / 100 : null };
-    return { sid, src, rows: rows.length, report: r, check };
+    return { sid, src, rows: rows.length, last: rows.reduce((m, x) => (x.d > m ? x.d : m), ''), report: r, check };
   }
   app.get('/api/spt', requireTab('spt'), handler(async (req, res) => {
     const d = await sptData(String(req.query.sid || ''), Number(req.query.year), req.query.src);
