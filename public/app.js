@@ -9793,8 +9793,24 @@ async function sptFetch(path) {
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Request failed (${res.status})`);
   return res;
 }
+let sptPick = '';
+async function searchSpt() {
+  const q = $('#sptSid').value.trim(); sptPick = '';
+  if (!q) return;
+  $('#sptResults').innerHTML = '<div class="loading">Searching…</div>';
+  try {
+    const rows = await api(`/api/users/search?q=${encodeURIComponent(q)}`);
+    if (!rows.length) { $('#sptResults').innerHTML = `<div class="empty">${t('msg_no_matching_investor')}</div>`; return; }
+    $('#sptResults').innerHTML = `<table><thead><tr><th>SID</th><th>Name</th><th>Email</th></tr></thead><tbody>${rows.map((r) => `<tr class="spt-row" tabindex="0" role="button" data-sid="${escapeHtml(val(r.sid) || '')}" data-name="${escapeHtml(val(r.name) || '')}" style="cursor:pointer"><td>${escapeHtml(val(r.sid) || 'n/a')}</td><td>${escapeHtml(val(r.name) || 'n/a')}</td><td>${escapeHtml(val(r.email) || 'n/a')}</td></tr>`).join('')}</tbody></table>`;
+    $$('#sptResults .spt-row').forEach((tr) => {
+      const pick = () => { sptPick = tr.dataset.sid; $('#sptPicked').textContent = `${tr.dataset.name} · SID ${sptPick}`; $('#sptResults').innerHTML = ''; runSpt(); };
+      tr.addEventListener('click', pick);
+      tr.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
+    });
+  } catch (e) { $('#sptResults').innerHTML = `<div class="empty error" role="alert">${escapeHtml(e.message)}</div>`; }
+}
 async function runSpt() {
-  const sid = $('#sptSid').value.trim(), year = Number($('#sptYear').value), q = `sid=${encodeURIComponent(sid)}&year=${year}`;
+  const sid = (sptPick || $('#sptSid').value).trim(), year = Number($('#sptYear').value), q = `sid=${encodeURIComponent(sid)}&year=${year}`;
   const chk = $('#sptCheck'), frame = $('#sptFrame');
   chk.textContent = '…'; $('#sptDl').disabled = true;
   try {
@@ -9817,7 +9833,9 @@ function initSpt() {
   if (sptInit) return; sptInit = true;
   $('#sptYear').value = new Date().getFullYear() - 1;
   $('#sptRun').addEventListener('click', runSpt);
-  $('#sptSid').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSpt(); });
+  $('#sptSearch').addEventListener('click', searchSpt);
+  $('#sptSid').addEventListener('keydown', (e) => { if (e.key === 'Enter') searchSpt(); });
+  $('#sptSid').addEventListener('input', () => { sptPick = ''; $('#sptPicked').textContent = ''; });
   $('#sptDl').addEventListener('click', () => { const a = document.createElement('a'); a.href = sptUrl; a.download = sptName; a.click(); });
 }
 

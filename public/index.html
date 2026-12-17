@@ -2051,12 +2051,15 @@ The exact number of people shows below once you pick a group, and again before y
       <div class="panel">
         <div class="panel-head wrap"><h2 data-i18n="spt_title">SPT tax summary</h2></div>
         <div class="controls">
-          <input id="sptSid" type="text" autocomplete="off" data-i18n-placeholder="sitx_sid_ph" placeholder="SID (exact match)" />
+          <input id="sptSid" type="text" autocomplete="off" data-i18n-placeholder="spt_search_ph" placeholder="Name, email or SID" />
+          <button id="sptSearch" class="btn-ghost" data-i18n="common_search">Search</button>
           <label><span data-i18n="spt_year">Year</span> <input type="number" id="sptYear" min="2000" style="max-width:90px" /></label>
           <button id="sptRun" class="btn-primary" data-i18n="spt_preview">Preview</button>
           <button id="sptDl" class="btn-ghost" data-i18n="spt_download" disabled>Download PDF</button>
         </div>
         <span class="hint" data-i18n="spt_hint">Built from the SInvest feed (sinvest.trx_history) at average cost. Switch in counts as purchase, switch out as sale. Checked against the latest portfolio_fix snapshot.</span>
+        <div id="sptResults" class="table-wrap" style="margin-top:10px"></div>
+        <div id="sptPicked" class="hint" style="margin-top:6px"></div>
         <div id="sptCheck" class="hint" style="margin-top:10px"></div>
         <canvas id="sptFrame" role="img" aria-label="SPT preview" style="display:none;width:100%;max-width:960px;border:1px solid var(--border);border-radius:8px;margin-top:12px"></canvas>
       </div>
