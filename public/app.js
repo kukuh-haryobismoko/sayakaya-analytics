@@ -9945,6 +9945,7 @@ function switchTab(name) {
   if (name === 'performance' && !perfTrendLoaded) { loadPerfTrendTypes(); loadPerfTrendFunds(); loadPerfTrend(); }
   if (name === 'growth' && !growthLoaded) loadGrowth();
   if (name === 'reconciliation') loadReconciliation();
+  if (name === 'spt') initSpt();
   if (name === 'sinvest-tx' && !sitxLoaded) loadSitx();
   if (name === 'users-tx' && !utxSum.loaded) loadUtxSummary();
   if (name === 'top-investors' && !tiLoaded) loadTopInvestors();
