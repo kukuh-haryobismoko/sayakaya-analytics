@@ -777,7 +777,7 @@ function createApp({ serveStatic = true } = {}) {
   // User portfolio lookup (search by SID, print one user's portfolio)
   // Shared by Portfolio, Portfolio Explorer, Portfolio (Fix), Portfolio (TX), Portfolio (SInvest), Send statement, Send fund performance, and User behavior: allow any.
   const requireAnyPortfolio = (req, res, next) => {
-    if (Auth.userCan(req.user, 'portfolio') || Auth.userCan(req.user, 'portfolio-explorer') || Auth.userCan(req.user, 'portfolio-fix') || Auth.userCan(req.user, 'portfolio-tx') || Auth.userCan(req.user, 'portfolio-sinvest') || Auth.userCan(req.user, 'send-statement') || Auth.userCan(req.user, 'send-fund-performance') || Auth.userCan(req.user, 'user-behavior')) return next();
+    if (Auth.userCan(req.user, 'portfolio') || Auth.userCan(req.user, 'portfolio-explorer') || Auth.userCan(req.user, 'portfolio-fix') || Auth.userCan(req.user, 'portfolio-tx') || Auth.userCan(req.user, 'portfolio-sinvest') || Auth.userCan(req.user, 'spt') || Auth.userCan(req.user, 'send-statement') || Auth.userCan(req.user, 'send-fund-performance') || Auth.userCan(req.user, 'user-behavior')) return next();
     res.status(403).json({ error: 'You do not have access to this section.' });
   };
   app.get('/api/users/search', requireAnyPortfolio, handler(async (req, res) => {

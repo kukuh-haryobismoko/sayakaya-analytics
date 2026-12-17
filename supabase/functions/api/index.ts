@@ -897,7 +897,7 @@ on('GET', '/api/top-investors', requireTab('top-investors', async (_req, _params
 }));
 
 // User portfolio lookup (search by SID, print one user's portfolio)
-on('GET', '/api/users/search', requireAnyTab(['portfolio', 'portfolio-explorer', 'portfolio-fix', 'portfolio-tx', 'portfolio-sinvest', 'send-statement', 'send-fund-performance', 'user-behavior'], async (_req, _params, url) => {
+on('GET', '/api/users/search', requireAnyTab(['portfolio', 'portfolio-explorer', 'portfolio-fix', 'portfolio-tx', 'portfolio-sinvest', 'spt', 'send-statement', 'send-fund-performance', 'user-behavior'], async (_req, _params, url) => {
   const q = Q.userSearch(qp(url, 'q'));
   return json(await runQuery(q.sql, q.params));
 }));
