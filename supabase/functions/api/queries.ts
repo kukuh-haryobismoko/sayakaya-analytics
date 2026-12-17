@@ -4492,6 +4492,52 @@ export const remisierUsers = (field: string, code: string): Query => ({
   params: { code },
 });
 
+// SPT (annual tax summary) from the custodian feed. Every transaction of the SID goes to sptCompute, which replays
+// average cost per fund. portfolio_fix has no history for past years, so it only validates the latest snapshot.
+export const sptLedger = (sid: string): Query => ({
+  sql: `SELECT Transaction_Date AS d, Transaction_Type AS t, Fund_Code AS fund, Investor_Fund_Unit_A_C_Name AS name,
+      SAFE_CAST(Number_of_Units AS FLOAT64) AS u, SAFE_CAST(Net_Transaction_Amount AS FLOAT64) AS n
+    FROM ${SINVEST} WHERE SID = @sid`,
+  params: { sid },
+});
+export const sptFix = (sid: string): Query => ({
+  sql: `SELECT FORMAT_DATE('%Y-%m-%d', DATE(created_at)) AS d, SUM(buy_amount) AS cost, SUM(amount) AS aum
+    FROM ${PORT_FIX} WHERE sid_code = @sid AND total_unit > 0 AND DATE(created_at) >= DATE_SUB(CURRENT_DATE('Asia/Jakarta'), INTERVAL 4 DAY)
+    GROUP BY d ORDER BY d DESC LIMIT 1`,
+  params: { sid },
+});
+
+// Types: 1 sub, 3 switch in, 5 reinvest, 7 transfer in add units; 2 redemption, 4 switch out, 6 liquidation, 8 transfer out
+// remove them; 9 unit adjustment is signed units at average cost. Switch in/out count as buy/sell. Cost basis, not market value.
+// cutoff (YYYYMMDD) also returns the cost after that day, for the portfolio_fix check. Same-day inflows go first.
+// ponytail: USD funds are not converted (1 USD row in trx_history); add FX per row when more appear.
+export const sptCompute = (rows: Record<string, unknown>[], year: number, cutoff?: string) => {
+  const IN = new Set<string>(['1', '3', '5', '7']), OUT = new Set<string>(['2', '4', '6', '8']);
+  const from = `${year}0101`, to = `${year}1231`;
+  const pos = new Map<string, { u: number; c: number }>(), at: Record<string, number> = {};
+  let total = 0, buy = 0, sell = 0, rgl = 0, adj = 0;
+  const mark = (k: string, hit: unknown) => { if (!(k in at) && hit) at[k] = total; };
+  const sorted = rows.map((x) => ({ d: String(x.d), t: String(x.t), fund: String(x.fund), name: x.name as string | null, u: x.u, n: x.n })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (IN.has(a.t) ? 0 : 1) - (IN.has(b.t) ? 0 : 1)));
+  for (const x of sorted) {
+    mark('open', x.d >= from); mark('end', x.d > to); mark('cut', cutoff && x.d > cutoff);
+    const p = pos.get(x.fund) || { u: 0, c: 0 }; pos.set(x.fund, p);
+    const u = Number(x.u) || 0, n = Number(x.n) || 0, yr = x.d >= from && x.d <= to;
+    let dc = 0;
+    if (IN.has(x.t)) { dc = n; if (yr) buy += n; }
+    else if (OUT.has(x.t)) {
+      dc = -(u >= p.u - 1e-6 ? p.c : p.c * u / p.u);
+      if (yr) { sell += n; rgl += n + dc; }
+    } else if (x.t === '9') { dc = p.u > 0 ? u * p.c / p.u : 0; if (yr) adj += dc; }
+    p.u += IN.has(x.t) || x.t === '9' ? u : -u; p.c += dc; total += dc;
+  }
+  mark('open', true); mark('end', true); mark('cut', true);
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  return {
+    year, name: (rows.find((x) => x.name) || {} as { name?: string }).name || null,
+    open: r2(at.open), buy: r2(buy), sell: r2(sell), rgl: r2(rgl), adj: r2(adj), end: r2(at.end), cutCost: cutoff ? r2(at.cut) : null,
+  };
+};
+
 function remisierRevenueCTEs(field: string, code: string, from?: string, to?: string) {
   const r = range(from, to);
   return {

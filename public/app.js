@@ -9785,9 +9785,46 @@ function hideNavTooltip() { $('#navTooltip').classList.remove('show'); }
 // Source + freshness note under the first heading of each data section, same look as the
 // booth event's "Data as of" line. Per section: the warehouse tables its queries read
 // (dataset:table,table|dataset:...). Update when a section's query gains a table.
+// SPT tab: fetch the PDF as a blob (auth header needed), draw it with pdf.js (CSP blocks PDFs in iframes), download the same blob.
+let sptUrl = null, sptName = '';
+async function sptFetch(path) {
+  const res = await fetch(API_BASE + path, { headers: authHeaders() });
+  if (res.status === 401) { clearAuth(); showGate(); throw new Error('Session expired. Please log in again.'); }
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Request failed (${res.status})`);
+  return res;
+}
+async function runSpt() {
+  const sid = $('#sptSid').value.trim(), year = Number($('#sptYear').value), q = `sid=${encodeURIComponent(sid)}&year=${year}`;
+  const chk = $('#sptCheck'), frame = $('#sptFrame');
+  chk.textContent = '…'; $('#sptDl').disabled = true;
+  try {
+    const { report: r, check } = await (await sptFetch(`/api/spt?${q}`)).json();
+    chk.textContent = check
+      ? `Summary: database (portfolio_fix ${check.date}) cost ${idrFull(check.fixCost)} · SInvest ${idrFull(check.calcCost)} · difference ${idrFull(check.calcCost - check.fixCost)} (${check.diffPct > 0 ? '+' : ''}${check.diffPct}%). The PDF uses SInvest only.`
+      : 'No portfolio_fix snapshot to compare.';
+    const blob = await (await sptFetch(`/api/spt/pdf?${q}`)).blob();
+    if (sptUrl) URL.revokeObjectURL(sptUrl);
+    sptUrl = URL.createObjectURL(blob); sptName = `SPT_${sid}_${year}.pdf`;
+    const page = await (await (await loadPdfJs()).getDocument({ data: await blob.arrayBuffer() }).promise).getPage(1);
+    const viewport = page.getViewport({ scale: 2 });
+    frame.width = viewport.width; frame.height = viewport.height;
+    await page.render({ canvasContext: frame.getContext('2d'), viewport }).promise;
+    frame.style.display = 'block'; $('#sptDl').disabled = false;
+  } catch (e) { chk.textContent = e.message; frame.style.display = 'none'; }
+}
+let sptInit = false;
+function initSpt() {
+  if (sptInit) return; sptInit = true;
+  $('#sptYear').value = new Date().getFullYear() - 1;
+  $('#sptRun').addEventListener('click', runSpt);
+  $('#sptSid').addEventListener('keydown', (e) => { if (e.key === 'Enter') runSpt(); });
+  $('#sptDl').addEventListener('click', () => { const a = document.createElement('a'); a.href = sptUrl; a.download = sptName; a.click(); });
+}
+
 const DATA_SOURCES = {
   'overview': 'main:bonus_portfolios,funds,geo,investment_managers,portfolios,transactions,user_profiles,users|mi_fee_logs:portfolio_with_code',
   'remisier-tx': 'main:funds,investment_managers,transactions,user_profiles,users|mi_fee_logs:mi_fee,portfolio_with_code',
+  'spt': 'sinvest:trx_history|mi_fee_logs:portfolio_fix',
   'sinvest-tx': 'main:bonus_portfolios,funds,goal_snapshots,goals,investment_managers,management_fee_logs,portfolios,snapshots,transactions,user_profiles,users|mi_fee_logs:portfolio_with_code|sinvest:trx_history',
   'users-tx': 'main:funds,transactions,user_profiles,users',
   'hnwi-bonus': 'main:funds,investment_managers,transactions,user_profiles,users|mi_fee_logs:portfolio_with_code',
@@ -10232,6 +10269,7 @@ function repaintActiveTab() {
     case 'portfolio-fix': if (pfxSelected) loadPfxUser(); break;
     case 'portfolio-tx': if (ptxSelected) loadPtxUser(); break;
     case 'portfolio-sinvest': if (psiSelected) loadPsiUser(); break;
+    case 'spt': initSpt(); break;
     case 'booth-event': renderBoothEvent(); break;
     case 'promo-recap': renderPromoRecap(); break;
     case 'hnwi-bonus': renderHnwiBonus(); break;

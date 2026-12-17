@@ -644,7 +644,48 @@ function usersTransactionsReport(rows, options = {}) {
   return bufferDoc(doc);
 }
 
+// SPT (annual tax summary), laid out like the official sample: A4 landscape, Helvetica regular only, blue top strip.
+const LOGO_SPT_BUFFER = Buffer.from(require('./logo-spt'), 'base64');
+function sptReport(d) {
+  const BLUE = '#2A00FF', INK = '#222222', MUTED = '#6B7280', LINE = '#D1D5DB';
+  const fmtRp = (v) => `Rp ${idNum(Math.round(v))}`;
+  const now = new Date();
+  const day = (o) => new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', ...o }).format(now);
+  const short = `${day({ day: 'numeric' })}-${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', month: 'short' }).format(now)}-${day({ year: 'numeric' })}`;
+  const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0 });
+  doc.info.Title = `SPT ${d.sid} ${d.year}`;
+  const W = doc.page.width, L = 54, R = W - 54;
+  const txt = (s, x, y, size, color, o = {}) => doc.font('Helvetica').fontSize(size).fillColor(color).text(s, x, y, { lineBreak: false, characterSpacing: 0.25, ...o });
+  doc.rect(0, 0, W, 10).fill(BLUE);
+  doc.image(LOGO_SPT_BUFFER, 50, 33, { width: 86 });
+  txt(short, R - 200, 40, 10, MUTED, { width: 200, align: 'right' });
+  txt('Dokumen ringkasan portofolio investasi', R - 250, 57, 9, MUTED, { width: 250, align: 'right' });
+  txt(`Ringkasan Portofolio ${d.year}`, 0, 125, 26, '#1A1A1A', { width: W, align: 'center' });
+  [['Nama Customer', d.name || '-'], ['SID', d.sid], ['Perusahaan', 'PT Sayakaya Lahir Batin']].forEach(([k, v], i) => {
+    txt(k, L, 196 + i * 31, 11.5, MUTED); txt(v, 247, 196 + i * 31, 11.5, INK);
+  });
+  doc.roundedRect(51, 306, W - 102, 173, 6).lineWidth(0.75).stroke(LINE);
+  doc.moveTo(68, 408).lineTo(W - 68, 408).lineWidth(0.5).stroke(LINE);
+  const rows = [
+    [`Portfolio per 1 Januari ${d.year}`, d.open, 321], [`Transaksi Pembelian Selama ${d.year}`, d.buy, 352],
+    [`Transaksi Penjualan Selama ${d.year}`, d.sell, 383], ['Keuntungan/Kerugian yang Direalisasikan', d.rgl, 425, '[1]'],
+    [`Portfolio per 31 Desember ${d.year}`, d.end, 457, '[2]'],
+  ];
+  for (const [label, v, y, mark] of rows) {
+    txt(label, 71, y, 11.5, INK);
+    if (mark) txt(mark, 71 + doc.widthOfString(label) + 1, y - 3, 7.5, MUTED);
+    txt(v < 0 ? `-${fmtRp(-v)}` : fmtRp(v), 0, y, 11.5, INK, { width: 771, align: 'right' });
+  }
+  txt('[1]', L, 505, 7, MUTED); txt('Penghasilan lainnya yang tidak termasuk objek pajak dari penjualan Reksa Dana.', 64, 505, 9, MUTED);
+  txt('[2]', L, 519, 7, MUTED); txt('Berdasarkan harga perolehan untuk pelaporan harta Reksa Dana.', 64, 519, 9, MUTED);
+  doc.moveTo(51, 561).lineTo(W - 51, 561).lineWidth(0.5).stroke(LINE);
+  const longDay = `${day({ weekday: 'long' }).replace(/^./, (c) => c.toUpperCase())}, ${day({ day: 'numeric', month: 'long', year: 'numeric' })}`;
+  txt(longDay, L, 571, 8.3, MUTED); txt('SayaKaya · Surat Pemberitahuan Pajak', R - 250, 571, 8.3, MUTED, { width: 250, align: 'right' });
+  return bufferDoc(doc);
+}
+
 module.exports = {
+  sptReport,
   convertHoldings,
   portfolioReport,
   portfolioReportBatch,

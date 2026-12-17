@@ -10,7 +10,7 @@ import * as Insights from './insights.ts';
 import * as EX from './explore.ts';
 import * as ML from './ml.ts';
 import * as MLTrain from './ml-train.ts';
-import { convertHoldings, type Fx, portfolioReport, portfolioReportBatch, fundPerformanceReport, usersTransactionsReport, val } from './pdf.ts';
+import { convertHoldings, type Fx, portfolioReport, portfolioReportBatch, fundPerformanceReport, usersTransactionsReport, sptReport, val } from './pdf.ts';
 import { portfolioReport as sheetPortfolioReport } from './sheets.ts';
 import * as A from './auth.ts';
 import * as Mail from './mail.ts';
@@ -1016,6 +1016,31 @@ on('GET', '/api/portfolio-sinvest', requireTab('portfolio-sinvest', async (_req,
   ]);
   await A.logEvent(user!.id, user!.username, 'view_portfolio_sinvest', `SID ${sid}${date ? ` as of ${date}` : ''}`);
   return json({ holdings, split: date ? null : splitRows[0], performance, history, recentTx, asOfDate: date || null });
+}));
+
+// SPT: yearly tax summary from the custodian feed; portfolio_fix only validates the latest snapshot.
+async function sptData(sid: string, year: number) {
+  if (!/^[A-Za-z0-9]{3,30}$/.test(sid) || !(year >= 2000 && year <= new Date().getFullYear())) return null;
+  const l = Q.sptLedger(sid), f = Q.sptFix(sid);
+  const [rows, fix] = await Promise.all([runQuery(l.sql, l.params), runQuery(f.sql, f.params)]);
+  const cutoff = fix[0] ? new Date(Date.parse(String(fix[0].d)) - 864e5).toISOString().slice(0, 10).replace(/-/g, '') : undefined;
+  const r = Q.sptCompute(rows, year, cutoff);
+  const fc = fix[0] ? Number(fix[0].cost) : 0;
+  const check = fix[0] && { date: fix[0].d, fixCost: fc, calcCost: r.cutCost, diffPct: fc ? Math.round(((r.cutCost as number) - fc) / fc * 1e4) / 100 : null };
+  return { sid, rows: rows.length, report: r, check };
+}
+on('GET', '/api/spt', requireTab('spt', async (_req, _params, url, user) => {
+  const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')));
+  if (!d) return json({ error: 'Valid SID and year are required.' }, 400);
+  if (!d.rows) return json({ error: 'No SInvest transactions for this SID.' }, 404);
+  await A.logEvent(user!.id, user!.username, 'view_spt', `SID ${d.sid} ${d.report.year}`);
+  return json(d);
+}));
+on('GET', '/api/spt/pdf', requireTab('spt', async (_req, _params, url) => {
+  const d = await sptData(qp(url, 'sid') || '', Number(qp(url, 'year')));
+  if (!d || !d.rows) return json({ error: d ? 'No SInvest transactions for this SID.' : 'Valid SID and year are required.' }, d ? 404 : 400);
+  const buf = await sptReport({ sid: d.sid, ...d.report } as Parameters<typeof sptReport>[0]);
+  return new Response(new Uint8Array(buf), { headers: { 'content-type': 'application/pdf' } });
 }));
 
 // Portfolio Explorer (goal_snapshots, point-in-time by date)

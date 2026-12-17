@@ -209,6 +209,7 @@
           <div class="nav-label"><span data-i18n="nav_group_transactions">Operations &amp; Transactions</span><span class="nav-group-caret"></span></div>
           <button class="nav-link" data-tab="users-tx"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-receipt"></use></svg></span>Users transactions</button>
           <button class="nav-link" data-tab="sinvest-tx"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-id-card"></use></svg></span>SInvest transactions</button>
+          <button class="nav-link" data-tab="spt"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-receipt"></use></svg></span>SPT (tax summary)</button>
           <button class="nav-link" data-tab="remisier-tx"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-receipt"></use></svg></span>Remisier transactions</button>
           <button class="nav-link" data-tab="reconciliation"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-calculator"></use></svg></span>Reconciliation</button>
           <button class="nav-link" data-tab="send-statement"><span class="nav-icon"><svg width="16" height="16" viewBox="0 0 24 24"><use href="#i-mail"></use></svg></span>Send e-statement &amp; portfolio</button>
@@ -2046,6 +2047,20 @@ The exact number of people shows below once you pick a group, and again before y
     </section>
 
     <!-- SINVEST TRANSACTIONS (raw KSEI/SInvest custodian feed) -->
+    <section id="spt" class="view">
+      <div class="panel">
+        <div class="panel-head wrap"><h2 data-i18n="spt_title">SPT tax summary</h2></div>
+        <div class="controls">
+          <input id="sptSid" type="text" autocomplete="off" data-i18n-placeholder="sitx_sid_ph" placeholder="SID (exact match)" />
+          <label><span data-i18n="spt_year">Year</span> <input type="number" id="sptYear" min="2000" style="max-width:90px" /></label>
+          <button id="sptRun" class="btn-primary" data-i18n="spt_preview">Preview</button>
+          <button id="sptDl" class="btn-ghost" data-i18n="spt_download" disabled>Download PDF</button>
+        </div>
+        <span class="hint" data-i18n="spt_hint">Built from the SInvest feed (sinvest.trx_history) at average cost. Switch in counts as purchase, switch out as sale. Checked against the latest portfolio_fix snapshot.</span>
+        <div id="sptCheck" class="hint" style="margin-top:10px"></div>
+        <canvas id="sptFrame" role="img" aria-label="SPT preview" style="display:none;width:100%;max-width:960px;border:1px solid var(--border);border-radius:8px;margin-top:12px"></canvas>
+      </div>
+    </section>
     <section id="sinvest-tx" class="view">
       <div class="panel">
         <div class="panel-head wrap"><h2 data-i18n="sitx_title">SInvest transactions</h2></div>
