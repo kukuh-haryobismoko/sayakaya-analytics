@@ -707,7 +707,7 @@ export async function sptReport(d: { sid: string; year: number; name?: string | 
   ];
   for (const [label, v, y, mark] of rows as [string, number, number, string?][]) {
     txt(label, 71, y, 11.5, INK);
-    if (mark) txt(mark, 71 + doc.widthOfString(label) + 1, y - 3, 7.5, MUTED);
+    if (mark) txt(mark, 71 + doc.font('Helvetica').fontSize(11.5).widthOfString(label) + label.length * 0.25 + 2, y - 3, 7.5, MUTED); // width must use the label's size + charSpacing
     txt(v < 0 ? `-${fmtRp(-v)}` : fmtRp(v), 0, y, 11.5, INK, { width: 771, align: 'right' });
   }
   txt('[1]', L, 505, 7, MUTED); txt('Penghasilan lainnya yang tidak termasuk objek pajak dari penjualan Reksa Dana.', 64, 505, 9, MUTED);
